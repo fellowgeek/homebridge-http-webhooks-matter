@@ -1,0 +1,37 @@
+const { name: pluginName } = require('./package.json');
+var HttpWebHooksPlatform = require('./src/homekit/HttpWebHooksPlatform');
+var HttpWebHookSensorAccessory = require('./src/homekit/accessories/HttpWebHookSensorAccessory');
+var HttpWebHookSwitchAccessory = require('./src/homekit/accessories/HttpWebHookSwitchAccessory');
+var HttpWebHookPushButtonAccessory = require('./src/homekit/accessories/HttpWebHookPushButtonAccessory');
+var HttpWebHookDoorbellAccessory = require('./src/homekit/accessories/HttpWebHookDoorbellAccessory');
+var HttpWebHookLightBulbAccessory = require('./src/homekit/accessories/HttpWebHookLightBulbAccessory');
+var HttpWebHookThermostatAccessory = require('./src/homekit/accessories/HttpWebHookThermostatAccessory');
+var HttpWebHookOutletAccessory = require('./src/homekit/accessories/HttpWebHookOutletAccessory');
+var HttpWebHookSecurityAccessory = require('./src/homekit/accessories/HttpWebHookSecurityAccessory');
+var HttpWebHookGarageDoorOpenerAccessory = require('./src/homekit/accessories/HttpWebHookGarageDoorOpenerAccessory');
+var HttpWebHookStatelessSwitchAccessory = require('./src/homekit/accessories/HttpWebHookStatelessSwitchAccessory');
+var HttpWebHookLockMechanismAccessory = require('./src/homekit/accessories/HttpWebHookLockMechanismAccessory');
+var HttpWebHookWindowCoveringAccessory = require('./src/homekit/accessories/HttpWebHookWindowCoveringAccessory');
+var HttpWebHookFanv2Accessory = require('./src/homekit/accessories/HttpWebHookFanv2Accessory');
+var HttpWebHookCarbonDioxideSensoryAccessory = require('./src/homekit/accessories/HttpWebHookCarbonDioxideSensorAccessory');
+var HttpWebHookValveAccessory = require('./src/homekit/accessories/HttpWebHookValveAccessory');
+
+module.exports = function(homebridge) {
+  homebridge.registerPlatform(pluginName, "HttpWebHooks", HttpWebHooksPlatform);
+  homebridge.registerPlatform(pluginName, "HttpWebHooksMatter", require('./src/matter/HttpWebHooksMatter'));
+  homebridge.registerAccessory(pluginName, "HttpWebHookSensor", HttpWebHookSensorAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookSwitch", HttpWebHookSwitchAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookPushButton", HttpWebHookPushButtonAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookDoorbell", HttpWebHookDoorbellAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookLight", HttpWebHookLightBulbAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookThermostat", HttpWebHookThermostatAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookOutlet", HttpWebHookOutletAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookSecurity", HttpWebHookSecurityAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookGarageDoorOpener", HttpWebHookGarageDoorOpenerAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookStatelessSwitch", HttpWebHookStatelessSwitchAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookLockMechanism", HttpWebHookLockMechanismAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookWindowCovering", HttpWebHookWindowCoveringAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookFanv2", HttpWebHookFanv2Accessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookCarbonDioxideSensor", HttpWebHookCarbonDioxideSensoryAccessory);
+  homebridge.registerAccessory(pluginName, "HttpWebHookValve", HttpWebHookValveAccessory);
+};

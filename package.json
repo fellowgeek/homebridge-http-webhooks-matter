@@ -1,0 +1,52 @@
+{
+  "name": "homebridge-http-webhooks-matter",
+  "version": "0.2.1-matter.2",
+  "displayName": "Homebridge HTTP Webhooks Matter",
+  "description": "Connect HTTP devices to HomeKit and expose selected webhook lights and switches over Matter.",
+  "license": "GPL-3.0-only",
+  "files": [
+    "index.js",
+    "src/",
+    "config.schema.json",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "homebridge-plugin",
+    "supports-hap",
+    "supports-matter",
+    "homebridge",
+    "plugin",
+    "http",
+    "webhook",
+    "httpwebhooks",
+    "http-webhooks",
+    "http webhooks",
+    "smart",
+    "homekit",
+    "siri"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fellowgeek/homebridge-http-webhooks-matter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fellowgeek/homebridge-http-webhooks-matter/issues"
+  },
+  "homepage": "https://github.com/fellowgeek/homebridge-http-webhooks-matter#readme",
+  "engines": {
+    "node": ">=9.11.2",
+    "homebridge": "^1.8.4||^2.0.0-beta"
+  },
+  "dependencies": {
+    "http-auth": "^4.2.0",
+    "node-persist": "^2.1.0",
+    "request": "^2.88.2",
+    "selfsigned": "^2.4.1"
+  },
+  "author": "benzman81",
+  "contributors": [
+    "Erfan Reed"
+  ]
+}
