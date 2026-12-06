@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Connect a DIY lamp, relay or sensor to Apple Home and Google Home through Homebridge and Matter. Try the lamp and set up your first accessory."
+    />
+    <title>Bring HTTP devices into your smart home · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+    <script defer src="assets/lamp.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <div class="hero-copy">
+          <h1>
+            Give your<br />
+            desk lamp<br />
+            <em>a voice.</em>
+          </h1>
+          <p>
+            Control HTTP devices from Apple Home or, through Matter, Google Home. This Homebridge plugin has
+            no monthly fee and needs no Google Cloud app deployment.
+          </p>
+          <div class="hero-actions">
+            <a class="primary" href="getting-started.html"
+              >Set up your lamp <span class="arrow" aria-hidden="true"></span
+            ></a>
+            <a class="text-link" href="accessories.html">Browse accessories</a>
+          </div>
+        </div>
+        <figure class="bench" data-bench>
+          <figcaption class="bench-head">
+            <span class="figure-name">Desk lamp</span><span class="demo-label">Browser demo</span>
+          </figcaption>
+          <div class="drawing">
+            <canvas width="600" height="320" role="img" aria-label="A desk lamp wired to an HTTP relay."
+              >An HTTP relay switches the desk lamp on and off.</canvas
+            >
+            <noscript
+              ><p class="fallback">
+                The relay receives a power command and reports the new lamp state to Homebridge.
+              </p></noscript
+            >
+          </div>
+          <div class="bench-control">
+            <span class="power-label">Lamp power</span
+            ><button
+              class="power-button"
+              type="button"
+              role="switch"
+              aria-label="Desk lamp power"
+              aria-checked="true"
+              hidden
+            >
+              <span class="switch-track" aria-hidden="true"><i></i></span
+              ><span class="switch-state">On</span></button
+            ><noscript>On</noscript>
+          </div>
+          <div class="trace" aria-live="polite" aria-atomic="true">
+            <div>
+              <span>To relay</span><code>GET <b data-action>http://relay.local/on</b></code>
+            </div>
+            <div>
+              <span>To bridge</span><code>GET <b data-report>/?accessoryId=desk-lamp&amp;state=true</b></code>
+            </div>
+          </div>
+        </figure>
+      </section>
+      <section class="how">
+        <div class="home-section">
+          <div class="how-intro">
+            <h2>How it works</h2>
+            <p class="quote">“Hey Google, turn on the desk lamp.”</p>
+          </div>
+          <ol class="signal-steps">
+            <li>
+              <div>
+                <h3>Give a voice command</h3>
+                <p>
+                  After pairing your bridge, ask Google Home for the lamp by name. You can also tap its tile
+                  in Apple Home or Google Home.
+                </p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Homebridge calls the relay</h3>
+                <p>
+                  Homebridge sends a GET request to the lamp’s configured on URL. The relay switches on the
+                  power and replies.
+                </p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>The device reports back</h3>
+                <p>
+                  Flip the lamp’s physical switch and its firmware can send a webhook to Homebridge. Your home
+                  app follows the new state.
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+      <section class="projects home-section">
+        <div>
+          <h2>
+            What else can<br />
+            you connect?
+          </h2>
+          <a class="text-link" href="accessories.html"
+            >All accessory guides <span class="arrow" aria-hidden="true"></span
+          ></a>
+        </div>
+        <div class="project-links">
+          <a href="sensors.html#temperature"
+            ><div>
+              <h3>A greenhouse thermometer</h3>
+              <p>Send Celsius readings from a sensor board.</p>
+            </div>
+            <span class="arrow" aria-hidden="true"></span
+          ></a>
+          <a href="climate.html#coverings"
+            ><div>
+              <h3>Motorized workshop blinds</h3>
+              <p>Request a lift position and report where the blinds stop.</p>
+            </div>
+            <span class="arrow" aria-hidden="true"></span
+          ></a>
+          <a href="entry.html#buttons"
+            ><div>
+              <h3>A bedside scene button</h3>
+              <p>Use single, double or long presses as automation inputs.</p>
+            </div>
+            <span class="arrow" aria-hidden="true"></span
+          ></a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Choose a device to get its configuration, example webhook and controller behavior."
+    />
+    <title>Accessory directory · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html" aria-current="page">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html" aria-current="page">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html">Your first accessory</a
+            ><a href="matter.html">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html" aria-current="page">Accessory directory</a
+            ><a href="power.html">Lights and power</a><a href="sensors.html">Environmental sensors</a
+            ><a href="climate.html">Climate, blinds and water</a
+            ><a href="entry.html">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html">Your first accessory</a
+              ><a href="matter.html">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html" aria-current="page">Accessory directory</a
+              ><a href="power.html">Lights and power</a><a href="sensors.html">Environmental sensors</a
+              ><a href="climate.html">Climate, blinds and water</a
+              ><a href="entry.html">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> Accessory directory
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Accessory directory</h1>
+            <p class="lede">
+              Choose a device to get its configuration, example webhook and controller behavior.
+            </p>
+          </header>
+
+          <div class="filter" hidden>
+            <label for="accessory-filter">Find an accessory</label
+            ><input
+              type="search"
+              id="accessory-filter"
+              placeholder="Try temperature, dimmer or garage"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p class="match-count" role="status" aria-live="polite"></p>
+          </div>
+          <section class="directory-group" data-directory-group>
+            <h2>Lights and power</h2>
+            <ul>
+              <li data-keywords="lights">
+                <a href="power.html#lights"
+                  >Lights and dimmers<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="switches">
+                <a href="power.html#switches">Switches<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="outlets">
+                <a href="power.html#outlets">Outlets<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="pushbuttons">
+                <a href="power.html#pushbuttons"
+                  >Momentary push buttons<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+            </ul>
+          </section>
+          <section class="directory-group" data-directory-group>
+            <h2>Environmental sensors</h2>
+            <ul>
+              <li data-keywords="temperature">
+                <a href="sensors.html#temperature"
+                  >Temperature<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="humidity">
+                <a href="sensors.html#humidity"
+                  >Relative humidity<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="contact">
+                <a href="sensors.html#contact"
+                  >Door or window contact<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="motion">
+                <a href="sensors.html#motion">Motion<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="occupancy">
+                <a href="sensors.html#occupancy">Occupancy<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="leak">
+                <a href="sensors.html#leak">Water leak<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="light">
+                <a href="sensors.html#light">Illuminance<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="airquality">
+                <a href="sensors.html#airquality"
+                  >Air quality<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="smoke">
+                <a href="sensors.html#smoke">Smoke alarm<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="CO2 CO₂ ppm co2sensors">
+                <a href="sensors.html#co2">Carbon dioxide<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+            </ul>
+          </section>
+          <section class="directory-group" data-directory-group>
+            <h2>Climate, blinds and water</h2>
+            <ul>
+              <li data-keywords="fanv2s">
+                <a href="climate.html#fans">Fans<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="thermostats">
+                <a href="climate.html#thermostats"
+                  >Thermostats<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="windowcoverings">
+                <a href="climate.html#coverings"
+                  >Window coverings<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="valves">
+                <a href="climate.html#valves">Water valves<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+            </ul>
+          </section>
+          <section class="directory-group" data-directory-group>
+            <h2>Doors, locks and buttons</h2>
+            <ul>
+              <li data-keywords="lockmechanisms">
+                <a href="entry.html#locks">Locks<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="garagedooropeners">
+                <a href="entry.html#garage"
+                  >Garage door openers<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="statelessswitches">
+                <a href="entry.html#buttons"
+                  >Stateless switches<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+              <li data-keywords="doorbells">
+                <a href="entry.html#doorbells">Doorbells<span class="arrow" aria-hidden="true"></span></a>
+              </li>
+              <li data-keywords="security">
+                <a href="entry.html#security"
+                  >Security panels<span class="arrow" aria-hidden="true"></span
+                ></a>
+              </li>
+            </ul>
+          </section>
+          <p class="no-matches" hidden>No matching accessories. Try a shorter name or clear the search.</p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

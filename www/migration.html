@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Move from the original HTTP Webhooks plugin or an earlier Matter build while keeping your existing accessory identities."
+    />
+    <title>Migration and rollback · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html">Your first accessory</a
+            ><a href="matter.html">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+            ><a href="sensors.html">Environmental sensors</a
+            ><a href="climate.html">Climate, blinds and water</a
+            ><a href="entry.html">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html">Webhook reference</a
+            ><a href="migration.html" aria-current="page">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html">Your first accessory</a
+              ><a href="matter.html">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+              ><a href="sensors.html">Environmental sensors</a
+              ><a href="climate.html">Climate, blinds and water</a
+              ><a href="entry.html">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html">Webhook reference</a
+              ><a href="migration.html" aria-current="page">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> Migration and rollback
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Migration and rollback</h1>
+            <p class="lede">
+              Move from the original HTTP Webhooks plugin or an earlier Matter build while keeping your
+              existing accessory identities.
+            </p>
+          </header>
+          <nav class="jumps" aria-label="On this page">
+            <span>On this page</span><a href="#backup">Back up before replacing the package</a>
+            <a href="#replace">Replace the plugin</a>
+            <a href="#restart">Keep the old Matter entry for one restart</a>
+            <a href="#state">Dimmers and saved brightness</a> <a href="#rollback">Roll back</a>
+          </nav>
+          <section class="chapter" id="backup">
+            <h2>Back up before replacing the package</h2>
+            <p>
+              Back up Homebridge, including its configuration, pairing data and accessory cache, and copy the
+              directory configured by <code>cache_directory</code>. With the default relative cache path,
+              locate it relative to the Homebridge service’s working directory. Keep the previous version or
+              its installable archive for rollback.
+            </p>
+            <p>
+              Record the bridge or child bridge identity and keep the same accessory IDs and names. Keep
+              existing credentials, Homebridge storage and webhook host and port. These values connect device
+              callbacks and existing rooms and automations to the same accessories.
+            </p>
+          </section>
+          <section class="chapter" id="replace">
+            <h2>Replace the plugin</h2>
+            <ol>
+              <li>
+                Pack this fork with <code>npm pack</code> and copy the resulting archive to the Homebridge
+                host.
+              </li>
+              <li>
+                Stop the Homebridge service that runs the plugin. If replacing the original
+                <code>homebridge-http-webhooks</code>, uninstall it in the same npm environment Homebridge
+                uses. Both packages register the same platform and legacy accessory aliases.
+              </li>
+              <li>
+                Install the fork’s archive in that environment. If updating an earlier archive already
+                installed under the fork’s name, install the new archive over it.
+              </li>
+              <li>
+                Keep the platform name <code>HttpWebHooks</code>. If you explicitly list the old plugin
+                package or have a qualified identifier such as
+                <code>homebridge-http-webhooks.HttpWebHooks</code>, change its package prefix to
+                <code>homebridge-http-webhooks-matter</code>.
+              </li>
+            </ol>
+            <figure class="code-block">
+              <figcaption><span>Replacing the original upstream package</span></figcaption>
+              <pre tabindex="0"><code data-lang="sh">npm uninstall -g homebridge-http-webhooks
+npm install -g ./homebridge-http-webhooks-matter-0.2.1-matter.2.tgz</code></pre>
+            </figure>
+          </section>
+          <section class="chapter" id="restart">
+            <h2>Keep the old Matter entry for one restart</h2>
+            <p>
+              If your configuration contains <code>HttpWebHooksMatter</code>, leave it in place for the first
+              restart. Homebridge uses it to restore the saved Matter endpoints under the primary platform.
+              Keep the same bridge identity, IDs and storage. The old ID lists no longer select devices.
+            </p>
+            <p>
+              Start Homebridge, check the existing tiles, rooms and automations, then remove the old companion
+              entry and restart. Supported accessories are shared from <code>HttpWebHooks</code> automatically
+              on a Matter-enabled bridge. Set <code>"matter": false</code> on any accessory you want to keep
+              HomeKit-only. A fresh installation only needs <code>HttpWebHooks</code>.
+            </p>
+          </section>
+          <section class="chapter" id="state">
+            <h2>Dimmers and saved brightness</h2>
+            <p>
+              Adding a brightness action to an existing light keeps its Matter identity. Dimmers store a
+              normalized percentage alongside the legacy brightness value. Older ambiguous values at or below
+              100 are interpreted as percentages until the next device report. Send the lamp’s actual level
+              with the configured factor after an upgrade. <a href="power.html#lights">Dimmer example</a>
+            </p>
+          </section>
+          <section class="chapter" id="rollback">
+            <h2>Roll back</h2>
+            <ol>
+              <li>
+                Stop Homebridge and remove the fork with
+                <code>npm uninstall -g homebridge-http-webhooks-matter</code>.
+              </li>
+              <li>Reinstall the previous package version or saved archive in the same environment.</li>
+              <li>
+                Restore the original configuration, Homebridge storage and webhook cache from the same backup.
+                Start Homebridge and check the accessories in your home app.
+              </li>
+            </ol>
+            <p class="next-link">
+              <a href="getting-started.html"
+                >Open the setup guide<span class="arrow" aria-hidden="true"></span
+              ></a>
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

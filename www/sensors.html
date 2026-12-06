@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Send a measurement or a change of state from a sensor board, hub or detector."
+    />
+    <title>Environmental sensors · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html">Your first accessory</a
+            ><a href="matter.html">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+            ><a href="sensors.html" aria-current="page">Environmental sensors</a
+            ><a href="climate.html">Climate, blinds and water</a
+            ><a href="entry.html">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html">Your first accessory</a
+              ><a href="matter.html">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+              ><a href="sensors.html" aria-current="page">Environmental sensors</a
+              ><a href="climate.html">Climate, blinds and water</a
+              ><a href="entry.html">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> <a href="accessories.html">Accessories</a>
+          <span>/</span> Environmental sensors
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Environmental sensors</h1>
+            <p class="lede">Send a measurement or a change of state from a sensor board, hub or detector.</p>
+          </header>
+          <nav class="jumps" aria-label="On this page">
+            <span>On this page</span><a href="#temperature">Temperature</a>
+            <a href="#humidity">Relative humidity</a> <a href="#contact">Door or window contact</a>
+            <a href="#motion">Motion</a> <a href="#occupancy">Occupancy</a> <a href="#leak">Water leak</a>
+            <a href="#light">Illuminance</a> <a href="#airquality">Air quality</a>
+            <a href="#smoke">Smoke alarm</a> <a href="#co2">Carbon dioxide</a>
+          </nav>
+          <p>
+            Merge the fields for your device into your existing <code>HttpWebHooks</code> platform. Give each
+            accessory a unique ID, replace the example hostnames and URL paths with yours, then save and
+            restart Homebridge.
+            <a href="getting-started.html#configure">See where to put the configuration.</a>
+          </p>
+          <section class="chapter" id="temperature">
+            <h2>Temperature</h2>
+            <p>Degrees Celsius from −100 to 140, including zero and fractional readings.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "outside",
+      "name": "Outside",
+      "type": "temperature"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=outside&amp;value=-5.25'</code></pre>
+            </figure>
+            <p>
+              Matter shows an unknown measurement until the first valid reading. A valid reading is retained
+              across restarts.
+            </p>
+          </section>
+          <section class="chapter" id="humidity">
+            <h2>Relative humidity</h2>
+            <p>Relative humidity from 0 to 100 percent.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "greenhouse",
+      "name": "Greenhouse Humidity",
+      "type": "humidity"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=greenhouse&amp;value=46.5'</code></pre>
+            </figure>
+            <p>
+              Matter shows an unknown measurement until the first valid reading. A valid reading is retained
+              across restarts.
+            </p>
+          </section>
+          <section class="chapter" id="contact">
+            <h2>Door or window contact</h2>
+            <p>Send true when the contacts meet (closed) and false when they separate (open).</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "workshop-door",
+      "name": "Workshop Door",
+      "type": "contact"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=workshop-door&amp;state=false'</code></pre>
+            </figure>
+          </section>
+          <section class="chapter" id="motion">
+            <h2>Motion</h2>
+            <p>Send true for detected motion and false when clear.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "hall-motion",
+      "name": "Hall Motion",
+      "type": "motion",
+      "autoRelease": true,
+      "autoReleaseTime": 5000
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=hall-motion&amp;state=true'</code></pre>
+            </figure>
+            <p>
+              With <code>autoRelease</code> enabled, motion and occupancy clear after
+              <code>autoReleaseTime</code> milliseconds (default 5000). A contact sensor uses the same timer
+              to return to closed. Leave auto-release off for a device that reports both transitions.
+            </p>
+          </section>
+          <section class="chapter" id="occupancy">
+            <h2>Occupancy</h2>
+            <p>
+              Send true for occupied and false for vacant. Motion and occupancy both expose Matter occupancy.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "desk-presence",
+      "name": "Desk Presence",
+      "type": "occupancy"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=desk-presence&amp;state=true'</code></pre>
+            </figure>
+          </section>
+          <section class="chapter" id="leak">
+            <h2>Water leak</h2>
+            <p>Send the number 1 for wet and 0 for dry.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "sink-leak",
+      "name": "Under Sink",
+      "type": "leak"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=sink-leak&amp;value=1'</code></pre>
+            </figure>
+          </section>
+          <section class="chapter" id="light">
+            <h2>Illuminance</h2>
+            <p>
+              Send a nonnegative light level in lux. Matter represents values below 1 lux as 0 and encodes
+              higher values logarithmically.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "desk-lux",
+      "name": "Desk Light Level",
+      "type": "light"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=desk-lux&amp;value=500'</code></pre>
+            </figure>
+          </section>
+          <section class="chapter" id="airquality">
+            <h2>Air quality</h2>
+            <p>
+              Send an integer from 0 to 5. HomeKit ratings are unknown, excellent, good, fair, inferior and
+              poor respectively. Matter maps them to unknown, good, good, fair, moderate and poor.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "room-air",
+      "name": "Room Air",
+      "type": "airquality"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=room-air&amp;value=2'</code></pre>
+            </figure>
+          </section>
+          <section class="chapter" id="smoke">
+            <h2>Smoke alarm</h2>
+            <p>
+              Send the detector’s own alarm signal as true and clear it with false. The Matter endpoint
+              becomes available after the first detector report.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "sensors": [
+    {
+      "id": "hall-smoke",
+      "name": "Hall Smoke",
+      "type": "smoke"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=hall-smoke&amp;state=true'</code></pre>
+            </figure>
+          </section>
+          <section class="chapter" id="co2">
+            <h2>Carbon dioxide</h2>
+            <p>Use the dedicated carbon dioxide group for a concentration reading.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "co2sensors": [
+    {
+      "id": "studio-co2",
+      "name": "Studio CO₂",
+      "co2_peak_level": 1200
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=studio-co2&amp;value=850'</code></pre>
+            </figure>
+            <p>
+              Report 0–100000 parts per million. HomeKit marks a reading above <code>co2_peak_level</code> as
+              abnormal. The default threshold is 1200 ppm. Matter carries CO₂ concentration with overall air
+              quality unknown. A controller can choose which measurements to display.
+            </p>
+          </section>
+          <p class="next-link">
+            <a href="webhooks.html">Look up a webhook<span class="arrow" aria-hidden="true"></span></a>
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

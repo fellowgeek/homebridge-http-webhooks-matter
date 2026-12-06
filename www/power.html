@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Choose a lamp, a maintained relay, an outlet with load sensing, or a button that resets after a press."
+    />
+    <title>Lights and power · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html">Your first accessory</a
+            ><a href="matter.html">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html">Accessory directory</a
+            ><a href="power.html" aria-current="page">Lights and power</a
+            ><a href="sensors.html">Environmental sensors</a
+            ><a href="climate.html">Climate, blinds and water</a
+            ><a href="entry.html">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html">Your first accessory</a
+              ><a href="matter.html">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html">Accessory directory</a
+              ><a href="power.html" aria-current="page">Lights and power</a
+              ><a href="sensors.html">Environmental sensors</a
+              ><a href="climate.html">Climate, blinds and water</a
+              ><a href="entry.html">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> <a href="accessories.html">Accessories</a>
+          <span>/</span> Lights and power
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Lights and power</h1>
+            <p class="lede">
+              Choose a lamp, a maintained relay, an outlet with load sensing, or a button that resets after a
+              press.
+            </p>
+          </header>
+          <nav class="jumps" aria-label="On this page">
+            <span>On this page</span><a href="#lights">Lights and dimmers</a>
+            <a href="#switches">Switches</a> <a href="#outlets">Outlets</a>
+            <a href="#pushbuttons">Momentary push buttons</a>
+          </nav>
+          <p>
+            Merge the fields for your device into your existing <code>HttpWebHooks</code> platform. Give each
+            accessory a unique ID, replace the example hostnames and URL paths with yours, then save and
+            restart Homebridge.
+            <a href="getting-started.html#configure">See where to put the configuration.</a>
+          </p>
+          <section class="chapter" id="lights">
+            <h2>Lights and dimmers</h2>
+            <p>
+              Use on and off actions for a relay lamp. Add a brightness action when the device can set a
+              level.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "lights": [
+    {
+      "id": "desk-lamp",
+      "name": "Desk Lamp",
+      "on_url": "http://relay.local/on",
+      "off_url": "http://relay.local/off",
+      "brightness_url": "http://relay.local/level/%brightnessPlaceholder",
+      "brightness_factor": 2
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=desk-lamp&amp;state=true&amp;value=80'</code></pre>
+            </figure>
+            <p>
+              This example maps 40% in the app to a device level of 80. Report brightness with
+              <code>value</code> in device units and power with <code>state=true</code> or <code>false</code>.
+              The default factor is 1. The brightness URL, body or form can use
+              <code>%brightnessPlaceholder</code> and <code>%statusPlaceholder</code>.
+            </p>
+            <p>
+              Matter exposes an on/off light, or a dimmable light when <code>brightness_url</code> is present.
+              Reading the ID alone returns the cached power and brightness. See
+              <a href="migration.html#state">brightness after an upgrade</a>.
+            </p>
+          </section>
+          <section class="chapter" id="switches">
+            <h2>Switches</h2>
+            <p>Use a switch for a maintained on/off command, such as powering a workbench relay.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "switches": [
+    {
+      "id": "bench-relay",
+      "name": "Workbench",
+      "on_url": "http://bench.local/on",
+      "off_url": "http://bench.local/off"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=bench-relay&amp;state=true'</code></pre>
+            </figure>
+            <p>
+              Send <code>state=false</code> when the device turns off. The webhook ID alone reads the cached
+              state. Matter presents the switch as a controllable on/off plug-in unit.
+            </p>
+          </section>
+          <section class="chapter" id="outlets">
+            <h2>Outlets</h2>
+            <p>
+              Expose a relay as a power outlet. If the hardware detects a connected load, report that
+              separately to HomeKit.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "outlets": [
+    {
+      "id": "bench-outlet",
+      "name": "Bench Outlet",
+      "on_url": "http://outlet.local/on",
+      "off_url": "http://outlet.local/off"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=bench-outlet&amp;state=true&amp;stateOutletInUse=false'</code></pre>
+            </figure>
+            <p>
+              Here the outlet is energized with no load detected. <code>stateOutletInUse</code> and
+              <code>state</code> are independent booleans. The Matter plug-in unit shares the on/off state.
+              HomeKit also shows the in-use flag.
+            </p>
+          </section>
+          <section class="chapter" id="pushbuttons">
+            <h2>Momentary push buttons</h2>
+            <p>Send a single request when someone taps a momentary control in their app.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "pushbuttons": [
+    {
+      "id": "scene-trigger",
+      "name": "Movie Time",
+      "push_url": "http://hub.local/scenes/movie"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=scene-trigger&amp;state=true'</code></pre>
+            </figure>
+            <p>
+              Turning the tile on calls <code>push_url</code> once and the tile resets after one second. A
+              webhook report updates the button without calling the action. Matter presents a momentary on/off
+              plug-in unit. For a physical button that generates press events, use a
+              <a href="entry.html#buttons">stateless switch</a>.
+            </p>
+          </section>
+          <p class="next-link">
+            <a href="webhooks.html">Customize an HTTP action<span class="arrow" aria-hidden="true"></span></a>
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

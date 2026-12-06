@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Connect a lock or opener, route button presses to an automation, or display an alarm panel in Apple Home."
+    />
+    <title>Doors, locks and buttons · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html">Your first accessory</a
+            ><a href="matter.html">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+            ><a href="sensors.html">Environmental sensors</a
+            ><a href="climate.html">Climate, blinds and water</a
+            ><a href="entry.html" aria-current="page">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html">Your first accessory</a
+              ><a href="matter.html">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+              ><a href="sensors.html">Environmental sensors</a
+              ><a href="climate.html">Climate, blinds and water</a
+              ><a href="entry.html" aria-current="page">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> <a href="accessories.html">Accessories</a>
+          <span>/</span> Doors, locks and buttons
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Doors, locks and buttons</h1>
+            <p class="lede">
+              Connect a lock or opener, route button presses to an automation, or display an alarm panel in
+              Apple Home.
+            </p>
+          </header>
+          <nav class="jumps" aria-label="On this page">
+            <span>On this page</span><a href="#locks">Locks</a> <a href="#garage">Garage door openers</a>
+            <a href="#buttons">Stateless switches</a> <a href="#doorbells">Doorbells</a>
+            <a href="#security">Security panels</a>
+          </nav>
+          <p>
+            Merge the fields for your device into your existing <code>HttpWebHooks</code> platform. Give each
+            accessory a unique ID, replace the example hostnames and URL paths with yours, then save and
+            restart Homebridge.
+            <a href="getting-started.html#configure">See where to put the configuration.</a>
+          </p>
+          <section class="chapter" id="locks">
+            <h2>Locks</h2>
+            <p>Map unlocking to the open action and locking to the close action.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "lockmechanisms": [
+    {
+      "id": "shop-lock",
+      "name": "Shop Lock",
+      "open_url": "http://lock.local/unlock",
+      "close_url": "http://lock.local/lock"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=shop-lock&amp;lockcurrentstate=1&amp;locktargetstate=1'</code></pre>
+            </figure>
+            <p>
+              For <code>lockcurrentstate</code>, 0 means unlocked, 1 locked, 2 jammed and 3 unknown. Target
+              accepts 0 or 1. Matter represents jammed as “not fully locked” and unknown as a null state.
+              Google Home restricts some voice and remote unlock operations.
+              <a href="https://developers.home.google.com/matter/supported-devices#door_locks"
+                >Google Home door lock support</a
+              >
+            </p>
+          </section>
+          <section class="chapter" id="garage">
+            <h2>Garage door openers</h2>
+            <p>Use separate open and close commands. Report motion and obstruction from the opener.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "garagedooropeners": [
+    {
+      "id": "garage",
+      "name": "Garage Door",
+      "open_url": "http://opener.local/open",
+      "close_url": "http://opener.local/close"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=garage&amp;currentdoorstate=2&amp;targetdoorstate=0&amp;obstructiondetected=false'</code></pre>
+            </figure>
+            <p>
+              Report <code>currentdoorstate</code> as 0 open, 1 closed, 2 opening, 3 closing or 4 stopped.
+              <code>targetdoorstate</code> accepts 0 open or 1 closed. Send
+              <code>obstructiondetected=true</code> for an obstruction and <code>false</code> to clear it.
+            </p>
+            <p>
+              Homebridge 2.5.1 exposes a Matter Closure with the garage-door tag. Current position comes from
+              the opener. It supports open and close commands. Controller support for the Closure type varies.
+            </p>
+          </section>
+          <section class="chapter" id="buttons">
+            <h2>Stateless switches</h2>
+            <p>
+              Send button gestures to use as triggers in a home automation. Give every button on the same
+              switch a distinct name.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "statelessswitches": [
+    {
+      "id": "bedside",
+      "name": "Bedside Buttons",
+      "buttons": [
+        {
+          "name": "Reading",
+          "single_press": true,
+          "double_press": true,
+          "long_press": false
+        },
+        {
+          "name": "Lights Out",
+          "single_press": true
+        }
+      ]
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=bedside&amp;buttonName=Reading&amp;event=0'</code></pre>
+            </figure>
+            <p>
+              Events are 0 single press, 1 double press and 2 long press. Use the exact
+              <code>buttonName</code> and URL-encode spaces. Set individual press flags to
+              <code>false</code> to disable them. Each enabled, uniquely named button becomes a Matter Generic
+              Switch. Choose its press as the trigger in a controller that supports switch events.
+            </p>
+          </section>
+          <section class="chapter" id="doorbells">
+            <h2>Doorbells</h2>
+            <p>Have the doorbell controller report a press to Homebridge.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "doorbells": [
+    {
+      "id": "front-bell",
+      "name": "Front Doorbell",
+      "single_press": true,
+      "double_press": false,
+      "long_press": false
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=front-bell&amp;event=0'</code></pre>
+            </figure>
+            <p>
+              Use 0 single, 1 double or 2 long. Each event must be enabled. HomeKit receives Doorbell and
+              Stateless Programmable Switch events. Matter exposes Generic Switch events for compatible
+              automations. Native visitor notifications and chimes depend on the controller.
+            </p>
+          </section>
+          <section class="chapter" id="security">
+            <h2>Security panels</h2>
+            <p>Share alarm states with Apple Home and send requested mode changes to an existing panel.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "security": [
+    {
+      "id": "alarm",
+      "name": "Alarm Panel",
+      "set_state_url": "http://panel.local/mode/%d"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=alarm&amp;currentstate=1&amp;targetstate=1'</code></pre>
+            </figure>
+            <p>
+              The target replaces <code>%d</code> in the URL. Current and target values are 0 stay, 1 away, 2
+              night and 3 disarmed. Current also accepts 4 triggered. Read the cached current and target
+              values with the ID alone. This is a HomeKit accessory. Homebridge 2.5.1 has no equivalent Matter
+              security panel type.
+            </p>
+          </section>
+          <p class="next-link">
+            <a href="matter.html">Check controller support<span class="arrow" aria-hidden="true"></span></a>
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

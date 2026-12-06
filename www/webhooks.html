@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Devices report state to the Homebridge listener. Homebridge sends commands to the URLs you configure on each device."
+    />
+    <title>Webhook reference · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html" aria-current="page">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html" aria-current="page">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html">Your first accessory</a
+            ><a href="matter.html">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+            ><a href="sensors.html">Environmental sensors</a
+            ><a href="climate.html">Climate, blinds and water</a
+            ><a href="entry.html">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html" aria-current="page">Webhook reference</a
+            ><a href="migration.html">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html">Your first accessory</a
+              ><a href="matter.html">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+              ><a href="sensors.html">Environmental sensors</a
+              ><a href="climate.html">Climate, blinds and water</a
+              ><a href="entry.html">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html" aria-current="page">Webhook reference</a
+              ><a href="migration.html">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> Webhook reference
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Webhook reference</h1>
+            <p class="lede">
+              Devices report state to the Homebridge listener. Homebridge sends commands to the URLs you
+              configure on each device.
+            </p>
+          </header>
+          <nav class="jumps" aria-label="On this page">
+            <span>On this page</span><a href="#reports">Report a device change</a>
+            <a href="#read">Read the cached state</a> <a href="#actions">Send commands to a device</a>
+            <a href="#listener">Listener, cache and HTTPS</a> <a href="#errors">Find a missing update</a>
+          </nav>
+          <section class="chapter" id="reports">
+            <h2>Report a device change</h2>
+            <p>
+              Send an HTTP request to the plugin listener with a case-sensitive <code>accessoryId</code> query
+              parameter and the fields for that accessory. Use the Homebridge host’s LAN address. Values
+              belong in the URL query, including when the sender uses POST. Quote the whole URL in a shell so
+              <code>&amp;</code> stays in the request.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Lamp power and temperature reports</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=desk-lamp&amp;state=true'
+curl 'http://homebridge.local:51828/?accessoryId=outside&amp;value=-5.25'</code></pre>
+            </figure>
+            <p>
+              Use the literal text <code>true</code> or <code>false</code> for boolean fields. A leak is a
+              numeric sensor and takes <code>value=1</code> for wet or <code>value=0</code> for dry. To
+              trigger a button event, send its event number.
+              <a href="accessories.html">Fields and values for each accessory</a>
+            </p>
+            <p>
+              A device report updates Homebridge without sending the configured HTTP action back to the
+              device. For example, a firmware callback from a physical lamp switch should call the listener
+              once.
+            </p>
+          </section>
+          <section class="chapter" id="read">
+            <h2>Read the cached state</h2>
+            <p>
+              Omit the update fields to query an accessory that supports state reads. The response describes
+              what Homebridge has stored. It does not poll the device.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Read the switch configured in Lights and power</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=bench-relay'</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example reply after the switch reports on · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "success": true,
+  "state": true
+}</code></pre>
+            </figure>
+            <p>
+              The shape depends on the accessory. A lamp includes brightness, an outlet adds
+              <code>stateOutletInUse</code>, and an event-only button has no lasting state. Some accessories
+              simply acknowledge the request. Inspect the JSON as well as the HTTP status. An invalid sensor
+              value can return <code>"success": false</code> with HTTP 200.
+            </p>
+          </section>
+          <section class="chapter" id="actions">
+            <h2>Send commands to a device</h2>
+            <p>
+              In the accessory configuration, each action has a URL and defaults to GET. To call a JSON API,
+              set the method and supply the body and headers as strings. The example below goes inside
+              <code>HttpWebHooks</code>. Merging the entry with an existing <code>switches</code> list
+              preserves other switches.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Configuration · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "switches": [
+    {
+      "id": "bench-relay",
+      "name": "Workbench",
+      "on_url": "http://bench.local/power",
+      "on_method": "POST",
+      "on_headers": "{\"Content-Type\":\"application/json\"}",
+      "on_body": "{\"power\":true}",
+      "off_url": "http://bench.local/power",
+      "off_method": "POST",
+      "off_headers": "{\"Content-Type\":\"application/json\"}",
+      "off_body": "{\"power\":false}"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Field pattern</th>
+                  <th scope="col">Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>*_url</code></th>
+                  <td>
+                    The device endpoint for that action. For example, <code>on_url</code> or
+                    <code>close_url</code>.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>*_method</code></th>
+                  <td>HTTP method in uppercase. For POST, PUT and PATCH you can send a body or a form.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>*_body</code></th>
+                  <td>Raw request body as a string. Set the matching Content-Type in the action headers.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>*_form</code></th>
+                  <td>
+                    A string containing a JSON object of form fields. The helper form-encodes them and uses
+                    the form when both form and body are present.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>*_headers</code></th>
+                  <td>
+                    A string containing a JSON object. Supply the headers your device expects, such as
+                    Content-Type or Authorization.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>rejectUnauthorized</code></th>
+                  <td>Defaults to true. Controls certificate verification for outgoing HTTPS actions.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              The device should return a 2xx HTTP status on success. Timeouts, connection errors and other
+              statuses report a command failure. Variable substitution is action-specific. The
+              <a href="power.html#lights">dimmer</a>, <a href="climate.html#fans">fan</a> and
+              <a href="climate.html#thermostats">thermostat</a> examples show their supported placeholders.
+            </p>
+          </section>
+          <section class="chapter" id="listener">
+            <h2>Listener, cache and HTTPS</h2>
+            <p>
+              Set these fields on the platform entry, alongside <code>platform</code> and the accessory lists.
+              Keep the listener on a trusted network.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Platform field</th>
+                  <th scope="col">Behavior and default</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>webhook_port</code></th>
+                  <td>
+                    TCP port for device reports. Default 51828. Choose a free port for each running listener.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>webhook_listen_host</code></th>
+                  <td>
+                    Default <code>0.0.0.0</code> listens on IPv4 interfaces. Use <code>::</code> for an IPv6
+                    listener, or <code>127.0.0.1</code> for clients on the same host.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>webhook_enable_cors</code></th>
+                  <td>
+                    Default false. Enable only if a browser client needs cross-origin requests. Enabling
+                    allows all origins.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>cache_directory</code></th>
+                  <td>
+                    Writable directory for accessory state, relative to the service’s working directory unless
+                    absolute. Default <code>./.node-persist/storage</code>. Choose an empty directory for a
+                    new install and keep the same one on upgrades.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>http_auth_user</code> and <code>http_auth_pass</code></th>
+                  <td>
+                    Set both to enable HTTP Basic authentication on the listener. Use HTTPS for credentials.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>https</code></th>
+                  <td>
+                    Set to true to serve HTTPS. Without a custom key and certificate pair, the plugin
+                    generates and caches a self-signed certificate.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>https_keyfile</code> and <code>https_certfile</code></th>
+                  <td>
+                    Paths to a certificate’s private key and certificate, readable by Homebridge. Use a
+                    certificate your clients trust that covers the listener hostname.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              For an authenticated HTTPS listener, curl can prompt for the password and trust a local
+              certificate authority. Substitute your account, CA file and hostname.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Terminal</span></figcaption>
+              <pre tabindex="0"><code data-lang="sh">curl --user webhook --cacert ./home-ca.pem \
+  'https://homebridge.local:51828/?accessoryId=desk-lamp'</code></pre>
+            </figure>
+          </section>
+          <section class="chapter" id="errors">
+            <h2>Find a missing update</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">What you see</th>
+                  <th scope="col">What to check</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Connection refused</th>
+                  <td>
+                    Confirm the bridge restarted and the listener host, port and HTTP/HTTPS scheme match the
+                    URL. Use the bridge’s LAN address from another device.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">HTTP 404</th>
+                  <td>
+                    Include <code>accessoryId</code> exactly as configured, including capitalization. Restart
+                    after adding or changing IDs.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">HTTP 401</th>
+                  <td>
+                    Supply the username and password configured for the listener. Outbound device credentials
+                    are set separately in the action headers.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">A successful report, but the device stays off</th>
+                  <td>
+                    An inbound report describes an existing device state. Use a Home control to send the
+                    outbound action, then check the configured device URL and response.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">The tile changes, then reverts</th>
+                  <td>
+                    Check the device endpoint for a non-2xx response or timeout and look for newer device
+                    feedback. A device report can supersede an earlier command.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

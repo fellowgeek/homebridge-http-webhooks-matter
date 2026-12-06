@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Share supported HTTP accessories through Homebridge’s Matter bridge and control them from a compatible Google Home hub."
+    />
+    <title>Pair with Google Home · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html" aria-current="page">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html" aria-current="page">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html">Your first accessory</a
+            ><a href="matter.html" aria-current="page">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+            ><a href="sensors.html">Environmental sensors</a
+            ><a href="climate.html">Climate, blinds and water</a
+            ><a href="entry.html">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html">Your first accessory</a
+              ><a href="matter.html" aria-current="page">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+              ><a href="sensors.html">Environmental sensors</a
+              ><a href="climate.html">Climate, blinds and water</a
+              ><a href="entry.html">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> Pair with Google Home
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Pair with Google Home</h1>
+            <p class="lede">
+              Share supported HTTP accessories through Homebridge’s Matter bridge and control them from a
+              compatible Google Home hub.
+            </p>
+          </header>
+          <nav class="jumps" aria-label="On this page">
+            <span>On this page</span><a href="#before">What you need</a>
+            <a href="#enable">Enable Matter on the hosting bridge</a>
+            <a href="#pair">Add the bridge to Google Home</a> <a href="#types">What appears in the app</a>
+            <a href="#troubleshoot">If a device is missing</a>
+          </nav>
+          <section class="chapter" id="before">
+            <h2>What you need</h2>
+            <ul>
+              <li>
+                A running Homebridge 2.5.1 host with at least one configured accessory, such as the
+                <a href="getting-started.html">desk lamp</a>.
+              </li>
+              <li>
+                A Google Account, the Google Home app on a compatible phone, and a Matter-enabled Google Home
+                hub assigned to your home.
+              </li>
+              <li>
+                A local network with IPv6 enabled and discovery between the hub, phone and bridge. Homebridge
+                uses your IP network. Your HTTP relay can keep using its existing network connection.
+              </li>
+            </ul>
+            <p>
+              Google maintains the hub and phone requirements.
+              <a href="https://support.google.com/googlehome/answer/12391458">Prepare your home for Matter</a>
+            </p>
+          </section>
+          <section class="chapter" id="enable">
+            <h2>Enable Matter on the hosting bridge</h2>
+            <p>
+              In Homebridge, enable bridged Matter on the bridge that runs <code>HttpWebHooks</code>. For the
+              main bridge, merge the following field into the existing <code>bridge</code> object in
+              <code>config.json</code>. Keep its name, username, PIN and other settings.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Inside the existing bridge object · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "matter": {
+    "enabled": true
+  }
+}</code></pre>
+            </figure>
+            <p>
+              For a child bridge, enable Matter on that child in Homebridge UI, or merge the same field into
+              the platform’s existing <code>_bridge</code> object. This plugin uses bridged endpoints. The
+              host’s externals-only mode does not host them.
+            </p>
+            <p>
+              Save and restart the hosting bridge. Supported entries in the <code>HttpWebHooks</code> lists
+              are included automatically. To keep a device in Apple Home only, add
+              <code>"matter": false</code> on that accessory entry and restart.
+            </p>
+          </section>
+          <section class="chapter" id="pair">
+            <h2>Add the bridge to Google Home</h2>
+            <ol>
+              <li>
+                Open the hosting bridge’s Matter pairing details in Homebridge. Keep the Matter QR code or
+                manual pairing code handy. Its HomeKit code pairs the separate Apple Home connection.
+              </li>
+              <li>
+                For a development bridge, register its vendor and product IDs in a Matter integration in the
+                Google Home Developer Console. Homebridge 2.5.1 defaults to test vendor ID
+                <code>0xFFF1</code> and product ID <code>0x8001</code>. Use the Google account that belongs to
+                that project or its field trial. This registration requires no cloud application deployment.
+                <a href="https://developers.home.google.com/matter/integration/create"
+                  >Create a Matter integration</a
+                >
+                ·
+                <a href="https://developers.home.google.com/matter/integration/pair#pairing_restrictions"
+                  >Google’s pairing restrictions</a
+                >
+              </li>
+              <li>
+                On your phone, open Google Home, select Add, then Device, and scan the bridge’s Matter QR
+                code. Use the manual pairing code if the app offers that option. If another Matter controller
+                already commissioned the bridge, use its share-device flow to open a pairing window and get a
+                fresh code.
+                <a href="https://support.google.com/googlehome/answer/13127223?hl=en"
+                  >Google Home pairing instructions</a
+                >
+              </li>
+              <li>
+                Choose the home and room. Find Desk Lamp and tap the power control. With a voice-enabled
+                Google Home device, try “Hey Google, turn on the desk lamp.” The relay should receive its
+                configured on request.
+              </li>
+            </ol>
+            <p>
+              For Apple Home via HomeKit, choose Add Accessory in the Home app and use Homebridge’s HomeKit
+              code. You can use that connection alongside Google Home’s Matter pairing.
+            </p>
+          </section>
+          <section class="chapter" id="types">
+            <h2>What appears in the app</h2>
+            <p>
+              Homebridge supplies the accessory type and state. Your controller decides which tiles,
+              automation triggers, voice controls and notifications it offers.
+              <a href="https://developers.home.google.com/matter/supported-devices"
+                >Google’s supported Matter devices</a
+              >
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Accessory</th>
+                  <th scope="col">What the bridge shares</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><a href="power.html#lights">Lights and power</a></th>
+                  <td>
+                    On/off or dimmable lights. Switches and outlets appear as plug-in units. A push button
+                    resets after one second.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="sensors.html">Sensors</a></th>
+                  <td>
+                    Temperature, humidity, contact, occupancy (including motion), leak, light level, air
+                    quality, smoke and CO₂ where the controller displays the measurement.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="climate.html">Climate, blinds and water</a></th>
+                  <td>
+                    Fan power and speed, thermostat mode and setpoint, covering lift, valve state and faults.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="entry.html#locks">Door locks</a></th>
+                  <td>Lock state and supported commands. Controllers can restrict voice unlock.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="entry.html#garage">Garages</a></th>
+                  <td>
+                    Closure endpoint with open, close, motion and obstruction. Check the controller’s support
+                    for Closure.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="entry.html#doorbells">Doorbells and named buttons</a></th>
+                  <td>
+                    Generic Switch press events. Availability of automation inputs, chimes and notifications
+                    varies.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><a href="entry.html#security">Security panels</a></th>
+                  <td>Available through HomeKit on this host.</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="chapter" id="troubleshoot">
+            <h2>If a device is missing</h2>
+            <ul>
+              <li>
+                Check that you enabled Matter on the same main or child bridge as the plugin and used its
+                Matter pairing code.
+              </li>
+              <li>
+                Check that the accessory has a unique ID, a supported type and no
+                <code>"matter": false</code> override. Save and restart after configuration changes.
+              </li>
+              <li>
+                If pairing stops before the bridge appears, check local IPv6 and discovery, the Google account
+                and the development integration’s vendor and product IDs.
+              </li>
+              <li>
+                If the bridge is paired and only one control is missing, check the controller’s supported
+                device types and the accessory recipe. A state change reaching Apple Home confirms the webhook
+                ID and address are working.
+              </li>
+            </ul>
+            <p class="next-link">
+              <a href="accessories.html"
+                >Find an accessory recipe<span class="arrow" aria-hidden="true"></span
+              ></a>
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

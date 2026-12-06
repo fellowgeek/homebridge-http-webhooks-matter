@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Connect a desk lamp, switch it from your home app, then send a change back from the device."
+    />
+    <title>Set up your first accessory · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html" aria-current="page">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html" aria-current="page">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html" aria-current="page">Your first accessory</a
+            ><a href="matter.html">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+            ><a href="sensors.html">Environmental sensors</a
+            ><a href="climate.html">Climate, blinds and water</a
+            ><a href="entry.html">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html" aria-current="page">Your first accessory</a
+              ><a href="matter.html">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+              ><a href="sensors.html">Environmental sensors</a
+              ><a href="climate.html">Climate, blinds and water</a
+              ><a href="entry.html">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> Your first accessory
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Set up your first accessory</h1>
+            <p class="lede">
+              Connect a desk lamp, switch it from your home app, then send a change back from the device.
+            </p>
+          </header>
+          <nav class="jumps" aria-label="On this page">
+            <span>On this page</span><a href="#prepare">What you need</a>
+            <a href="#install">Install the plugin</a> <a href="#configure">Add the desk lamp</a>
+            <a href="#control">Turn the lamp on</a> <a href="#report">Send the state back</a>
+          </nav>
+          <section class="chapter" id="prepare">
+            <h2>What you need</h2>
+            <p>
+              Start with a running Homebridge host and a device that accepts HTTP requests. A Wi-Fi relay with
+              separate on and off URLs makes a good first light. For a software-only example, run the small
+              relay below on the Homebridge host.
+            </p>
+            <ul>
+              <li>For Apple Home, use the HomeKit pairing code for the bridge that hosts the plugin.</li>
+              <li>
+                For Google Home, use Homebridge 2.5.1, a Node.js version supported by that host (22.12+ within
+                22.x, 24.x or 26.x), and a compatible Google Home Matter hub.
+                <a href="matter.html">Google Home requirements</a>
+              </li>
+              <li>
+                The host must be able to reach the relay. The relay must be able to reach the webhook listener
+                to report physical changes.
+              </li>
+            </ul>
+            <p>
+              New to Homebridge? Install it for your operating system and open its web UI before continuing.
+              <a href="https://homebridge.io/how-to-install-homebridge">Homebridge installation guides</a>
+            </p>
+          </section>
+          <section class="chapter" id="install">
+            <h2>Install the plugin</h2>
+            <p>
+              From a checkout of the project, pack the plugin. If you need the source, use these commands on a
+              computer with Git and npm.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Terminal</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">git clone https://github.com/fellowgeek/homebridge-http-webhooks-matter.git
+cd homebridge-http-webhooks-matter
+npm pack</code></pre>
+            </figure>
+            <p>
+              Copy the resulting <code>.tgz</code> file to the Homebridge host. From its directory, run the
+              installation command in the npm environment Homebridge uses for plugins. For a container, use
+              its plugin environment and persistent storage. Match the filename printed by
+              <code>npm pack</code>.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Terminal</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">npm install -g ./homebridge-http-webhooks-matter-0.2.1-matter.2.tgz</code></pre>
+            </figure>
+            <p class="note">
+              <strong>Already using HTTP Webhooks?</strong> Back up your installation and follow the
+              <a href="migration.html">migration guide</a> before changing packages.
+            </p>
+          </section>
+          <section class="chapter" id="configure">
+            <h2>Add the desk lamp</h2>
+            <p>
+              In the Homebridge UI, open the configuration editor. Add the object below as one entry in the
+              existing <code>platforms</code> array. If <code>HttpWebHooks</code> already exists, append the
+              lamp to its <code>lights</code> list. Keep your other platforms, bridge settings and
+              accessories.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>One entry in platforms · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "platform": "HttpWebHooks",
+  "webhook_port": 51828,
+  "lights": [
+    {
+      "id": "desk-lamp",
+      "name": "Desk Lamp",
+      "on_url": "http://relay.local/on",
+      "off_url": "http://relay.local/off"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <p>
+              Replace <code>relay.local/on</code> and <code>relay.local/off</code> with the actual host and
+              paths for your device. The <code>id</code> is the stable address used in webhooks. The
+              <code>name</code> is what you’ll see and say. Save the configuration and restart the bridge that
+              runs the plugin.
+            </p>
+            <details class="expand">
+              <summary>Try it with a software relay</summary>
+              <div>
+                <p>
+                  On the Homebridge host, save this as <code>relay.cjs</code> and run
+                  <code>node relay.cjs</code>. Use <code>http://127.0.0.1:8088/on</code> and
+                  <code>http://127.0.0.1:8088/off</code> as the two lamp URLs. If Homebridge runs in a
+                  container, start this relay inside the same container for these loopback addresses to work.
+                </p>
+                <figure class="code-block">
+                  <figcaption><span>relay.cjs · JavaScript</span></figcaption>
+                  <pre tabindex="0"><code data-lang="js">const http = require('node:http');
+
+http.createServer((request, response) =&gt; {
+  if (request.url !== '/on' &amp;&amp; request.url !== '/off') {
+    response.writeHead(404).end();
+    return;
+  }
+  console.log('Desk lamp', request.url.slice(1));
+  response.writeHead(200).end('OK');
+}).listen(8088, '127.0.0.1');</code></pre>
+                </figure>
+                <p>
+                  Leave the relay running while you use the controls. Stop it with Ctrl+C when you finish.
+                </p>
+              </div>
+            </details>
+          </section>
+          <section class="chapter" id="control">
+            <h2>Turn the lamp on</h2>
+            <p>
+              For Apple Home, open Home, choose Add Accessory and scan the HomeKit code shown by Homebridge.
+              If that bridge is already paired, look for Desk Lamp in its room. Tap the tile on and off. You
+              should see the relay switch or see <code>Desk lamp on</code> and <code>Desk lamp off</code> in
+              the software relay terminal.
+            </p>
+            <p>
+              For Google Home, enable Matter and pair the bridge, then try “Hey Google, turn on the desk
+              lamp.” <a href="matter.html">Pair with Google Home</a>
+            </p>
+          </section>
+          <section class="chapter" id="report">
+            <h2>Send the state back</h2>
+            <p>
+              The device calls the Homebridge host when its physical state changes. Replace
+              <code>homebridge.local</code> with your host’s LAN name or IP address. To simulate turning the
+              lamp off at its switch, run this from a machine that can reach the bridge.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Terminal</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=desk-lamp&amp;state=false'</code></pre>
+            </figure>
+            <p>
+              The reply is <code>{"success":true}</code> and the app should show the lamp off. Read the cached
+              state with the ID alone.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Terminal</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=desk-lamp'</code></pre>
+            </figure>
+            <p>
+              Look for <code>"state": false</code> in the response. The same request with
+              <code>state=true</code> reports a lamp that is already on. A report updates the app without
+              sending another power command. Configure your device or automation to send these reports when
+              its state changes.
+            </p>
+            <p class="next-link">
+              <a href="accessories.html"
+                >Choose your next accessory<span class="arrow" aria-hidden="true"></span
+              ></a>
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

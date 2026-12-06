@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta
+      name="description"
+      content="Map a requested setting to an HTTP action and send the equipment’s actual position, temperature or operating state back."
+    />
+    <title>Climate, blinds and water · HTTP Webhooks for Homebridge</title>
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+    <script defer src="assets/site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="index.html" aria-label="HTTP Webhooks home"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <nav class="top-links" aria-label="Main navigation">
+          <a href="getting-started.html">Setup guide</a>
+          <a href="accessories.html">Accessories</a>
+          <a href="webhooks.html">Webhooks</a>
+          <a href="matter.html">Matter</a>
+          <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+            >GitHub<span class="arrow external" aria-hidden="true"></span
+          ></a>
+        </nav>
+        <details class="menu">
+          <summary>Menu <span class="menu-lines" aria-hidden="true"></span></summary>
+          <nav aria-label="Main navigation">
+            <a href="getting-started.html">Setup guide</a>
+            <a href="accessories.html">Accessories</a>
+            <a href="webhooks.html">Webhooks</a>
+            <a href="matter.html">Matter</a>
+            <a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter" class="github-link"
+              >GitHub<span class="arrow external" aria-hidden="true"></span
+            ></a>
+          </nav>
+        </details>
+      </div>
+    </header>
+    <main class="doc-layout" id="main">
+      <aside class="side">
+        <nav aria-label="Guide index">
+          <div class="nav-group">
+            <p>Getting started</p>
+            <a href="getting-started.html">Your first accessory</a
+            ><a href="matter.html">Pair with Google Home</a>
+          </div>
+          <div class="nav-group">
+            <p>Accessories</p>
+            <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+            ><a href="sensors.html">Environmental sensors</a
+            ><a href="climate.html" aria-current="page">Climate, blinds and water</a
+            ><a href="entry.html">Doors, locks and buttons</a>
+          </div>
+          <div class="nav-group">
+            <p>Reference</p>
+            <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+          </div>
+        </nav>
+      </aside>
+      <div class="article-wrap">
+        <details class="mobile-index">
+          <summary>Guide index <span class="chev" aria-hidden="true"></span></summary>
+          <nav aria-label="Guide index">
+            <div class="nav-group">
+              <p>Getting started</p>
+              <a href="getting-started.html">Your first accessory</a
+              ><a href="matter.html">Pair with Google Home</a>
+            </div>
+            <div class="nav-group">
+              <p>Accessories</p>
+              <a href="accessories.html">Accessory directory</a><a href="power.html">Lights and power</a
+              ><a href="sensors.html">Environmental sensors</a
+              ><a href="climate.html" aria-current="page">Climate, blinds and water</a
+              ><a href="entry.html">Doors, locks and buttons</a>
+            </div>
+            <div class="nav-group">
+              <p>Reference</p>
+              <a href="webhooks.html">Webhook reference</a><a href="migration.html">Migration and rollback</a>
+            </div>
+          </nav>
+        </details>
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="index.html">Home</a> <span>/</span> <a href="accessories.html">Accessories</a>
+          <span>/</span> Climate, blinds and water
+        </nav>
+        <article>
+          <header class="article-head">
+            <h1>Climate, blinds and water</h1>
+            <p class="lede">
+              Map a requested setting to an HTTP action and send the equipment’s actual position, temperature
+              or operating state back.
+            </p>
+          </header>
+          <nav class="jumps" aria-label="On this page">
+            <span>On this page</span><a href="#fans">Fans</a> <a href="#thermostats">Thermostats</a>
+            <a href="#coverings">Window coverings</a> <a href="#valves">Water valves</a>
+          </nav>
+          <p>
+            Merge the fields for your device into your existing <code>HttpWebHooks</code> platform. Give each
+            accessory a unique ID, replace the example hostnames and URL paths with yours, then save and
+            restart Homebridge.
+            <a href="getting-started.html#configure">See where to put the configuration.</a>
+          </p>
+          <section class="chapter" id="fans">
+            <h2>Fans</h2>
+            <p>Expose power, percentage speed and, when supported by the fan, automatic mode.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "fanv2s": [
+    {
+      "id": "studio-fan",
+      "name": "Studio Fan",
+      "on_url": "http://fan.local/on",
+      "off_url": "http://fan.local/off",
+      "speed_url": "http://fan.local/speed/%speedPlaceholder",
+      "speed_factor": 1,
+      "enableTargetStateControls": true,
+      "target_state_url": "http://fan.local/mode/%targetState"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=studio-fan&amp;state=true&amp;speed=35&amp;targetState=0'</code></pre>
+            </figure>
+            <p>
+              Report <code>speed</code> as 0–100%. <code>speed_factor</code> scales outbound commands to the
+              device. The speed URL, body or form can also use <code>%statusPlaceholder</code>. Matter low,
+              medium and high select 33%, 66% and 100%. A power-only fan supports off and high.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Optional HomeKit control</th>
+                  <th scope="col">Configuration and feedback</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Automatic mode</th>
+                  <td>
+                    Enable <code>enableTargetStateControls</code> and configure <code>target_state_url</code>.
+                    Report <code>targetState=0</code> for manual or 1 for auto. Available over Matter.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Swing</th>
+                  <td>
+                    Enable <code>enableSwingModeControls</code> and set <code>swing_mode_url</code> with
+                    <code>%swingMode</code>. Report <code>swingMode=0</code> for disabled or 1 for enabled.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Rotation direction</th>
+                  <td>
+                    Use <code>rotation_direction_url</code> with <code>%rotationDirection</code>. Report
+                    <code>rotationDirection=0</code> for clockwise or 1 for counterclockwise.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Physical controls</th>
+                  <td>
+                    Enable <code>enableLockPhysicalControls</code> and set <code>lock_url</code> and
+                    <code>unlock_url</code>. Report <code>lockstate=1</code> for locked or 0 for unlocked.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="chapter" id="thermostats">
+            <h2>Thermostats</h2>
+            <p>
+              Send a target temperature and operating mode to your controller. Have the controller report what
+              the equipment is doing.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "thermostats": [
+    {
+      "id": "studio-heat",
+      "name": "Studio Heat",
+      "thermostatMode": "heat",
+      "minTemp": 15,
+      "maxTemp": 30,
+      "minStep": 0.5,
+      "set_target_temperature_url": "http://heat.local/target/%f",
+      "set_target_heating_cooling_state_url": "http://heat.local/mode/%b"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=studio-heat&amp;currenttemperature=20.5&amp;targettemperature=21&amp;currentstate=1&amp;targetstate=1'</code></pre>
+            </figure>
+            <p>
+              Temperatures are in Celsius. <code>%f</code> is replaced by the target temperature in its URL
+              and <code>%b</code> by the target mode number in its URL. <code>currentstate</code> is 0 off, 1
+              heating or 2 cooling. <code>targetstate</code> is 0 off, 1 heat, 2 cool or 3 auto.
+            </p>
+            <p>
+              Choose <code>heat</code>, <code>cool</code> or <code>heatCool</code> for
+              <code>thermostatMode</code>. Heat-only and cool-only accept off and their own mode. Mixed mode
+              is the default and shares one physical target between both Matter occupied setpoints with zero
+              deadband.
+            </p>
+          </section>
+          <section class="chapter" id="coverings">
+            <h2>Window coverings</h2>
+            <p>
+              Connect the fully open, fully closed and intermediate lift commands your blind controller
+              supports.
+            </p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "windowcoverings": [
+    {
+      "id": "workshop-blind",
+      "name": "Workshop Blind",
+      "positionConvention": "homekit",
+      "open_url": "http://blind.local/open",
+      "open_80_url": "http://blind.local/lift/80",
+      "open_60_url": "http://blind.local/lift/60",
+      "open_40_url": "http://blind.local/lift/40",
+      "open_20_url": "http://blind.local/lift/20",
+      "close_url": "http://blind.local/close"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=workshop-blind&amp;currentposition=60&amp;targetposition=60&amp;positionstate=2'</code></pre>
+            </figure>
+            <p>
+              With <code>positionConvention</code> set to <code>homekit</code>, 100 means open and 0 closed in
+              device reports and HomeKit. The default <code>legacy</code> convention routes a target of 0 to
+              <code>open_url</code>. Keep the existing convention when upgrading. Matter expresses fully open
+              as 0 and closed as 10000.
+            </p>
+            <p>
+              Intermediate targets use the configured 20/40/60/80 action bands. A missing action or a Matter
+              stop request returns a command error. Report <code>positionstate</code> as 0 decreasing, 1
+              increasing or 2 stopped. For hardware without position feedback,
+              <code>auto_set_current_position: true</code> copies the target to the current position after a
+              successful command.
+            </p>
+          </section>
+          <section class="chapter" id="valves">
+            <h2>Water valves</h2>
+            <p>Use the on action to open the valve and the off action to close it.</p>
+            <figure class="code-block">
+              <figcaption><span>Platform fields · JSON</span></figcaption>
+              <pre tabindex="0"><code data-lang="json">{
+  "valves": [
+    {
+      "id": "garden-water",
+      "name": "Garden Water",
+      "type": "irrigation",
+      "on_url": "http://valve.local/open",
+      "off_url": "http://valve.local/close"
+    }
+  ]
+}</code></pre>
+            </figure>
+            <figure class="code-block">
+              <figcaption><span>Example device report</span></figcaption>
+              <pre
+                tabindex="0"
+              ><code data-lang="sh">curl 'http://homebridge.local:51828/?accessoryId=garden-water&amp;state=true&amp;statusFault=false'</code></pre>
+            </figure>
+            <p>
+              The optional <code>type</code> can be <code>generic valve</code> (default),
+              <code>irrigation</code>, <code>shower head</code> or <code>water faucet</code>. Report
+              <code>state</code> for both active and in-use, and <code>statusFault=true</code> for a fault.
+              The device is responsible for any timed shutoff.
+            </p>
+          </section>
+          <p class="next-link">
+            <a href="webhooks.html"
+              >Configure request methods and bodies<span class="arrow" aria-hidden="true"></span
+            ></a>
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brand-symbol" aria-hidden="true"><i></i><b></b></span><span>HTTP Webhooks</span></a
+        >
+        <div class="footer-links">
+          <a href="getting-started.html">Setup guide</a
+          ><a href="https://github.com/fellowgeek/homebridge-http-webhooks-matter"
+            >Source on GitHub<span class="arrow external" aria-hidden="true"></span></a
+          ><a href="license.html">License and credits</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
