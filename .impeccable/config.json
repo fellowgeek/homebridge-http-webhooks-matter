@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "www/index.html"
+        ],
+        "createdAt": "2026-12-06T22:26:00.911Z",
+        "reason": "Homepage review: the lamp canvas fills its drawing area and its fallback text is inset. The How it works section spaces text in its inner wrapper, with a measured 19px side inset and 39px top inset on mobile."
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "www/index.html"
+        ],
+        "createdAt": "2026-12-06T22:26:00.931Z",
+        "reason": "Homepage review: the documented workshop manual theme uses #f8f6ef as the paper background behind dark ink and the relay drawing."
+      }
+    ]
+  }
+}
