@@ -1,5 +1,6 @@
 const Constants = require('../../Constants');
 const Util = require('../../Util');
+const { deviceReport, writeCallback } = require('../../matter/writeState');
 
 function HttpWebHookThermostatAccessory(ServiceParam, CharacteristicParam, platform, thermostatConfig) {
   Service = ServiceParam;
@@ -12,8 +13,9 @@ function HttpWebHookThermostatAccessory(ServiceParam, CharacteristicParam, platf
   this.id = thermostatConfig["id"];
   this.name = thermostatConfig["name"];
   this.type = "thermostat";
-  this.minValue = thermostatConfig["minTemp"] || 15;
-  this.maxValue = thermostatConfig["maxTemp"] || 30;
+  this.thermostatMode = thermostatConfig.thermostatMode || 'heatCool';
+  this.minValue = thermostatConfig.minTemp === undefined ? 15 : thermostatConfig.minTemp;
+  this.maxValue = thermostatConfig.maxTemp === undefined ? 30 : thermostatConfig.maxTemp;
   this.minStep = thermostatConfig["minStep"] || 0.5;
   this.rejectUnauthorized = thermostatConfig["rejectUnauthorized"] === undefined ? true: thermostatConfig["rejectUnauthorized"] === true;
   this.setTargetTemperatureURL = thermostatConfig["set_target_temperature_url"] || "";
@@ -34,6 +36,8 @@ function HttpWebHookThermostatAccessory(ServiceParam, CharacteristicParam, platf
 
   this.service = new Service.Thermostat(this.name);
   this.service.getCharacteristic(Characteristic.TargetHeatingCoolingState).on('get', this.getTargetHeatingCoolingState.bind(this)).on('set', this.setTargetHeatingCoolingState.bind(this));
+  this.supportedModes = this.thermostatMode === 'heat' ? [0, 1] : this.thermostatMode === 'cool' ? [0, 2] : [0, 1, 2, 3];
+  this.service.getCharacteristic(Characteristic.TargetHeatingCoolingState).setProps({ validValues: this.supportedModes });
   this.service.getCharacteristic(Characteristic.CurrentHeatingCoolingState).on('get', this.getCurrentHeatingCoolingState.bind(this));
   this.service.getCharacteristic(Characteristic.TargetTemperature).on('get', this.getTargetTemperature.bind(this)).on('set', this.setTargetTemperature.bind(this)).setProps({
     minValue: this.minValue,
@@ -44,12 +48,16 @@ function HttpWebHookThermostatAccessory(ServiceParam, CharacteristicParam, platf
 }
 
 HttpWebHookThermostatAccessory.prototype.changeFromServer = function(urlParams) {
+  if (urlParams.targetstate !== undefined && !this.supportedModes.includes(Number(urlParams.targetstate))) {
+    return { success: false, error: 'Unsupported target mode.' };
+  }
   if (urlParams.currenttemperature != null) {
     var cachedCurTemp = this.storage.getItemSync("http-webhook-current-temperature-" + this.id);
     if (cachedCurTemp === undefined) {
       cachedCurTemp = 0;
     }
     this.storage.setItemSync("http-webhook-current-temperature-" + this.id, urlParams.currenttemperature);
+    deviceReport(this, 'current-temperature');
     if (cachedCurTemp !== urlParams.currenttemperature) {
       this.log(this.name + ": Change current Temperature for thermostat to '%d'.", urlParams.currenttemperature);
       this.service.getCharacteristic(Characteristic.CurrentTemperature).updateValue(urlParams.currenttemperature, undefined, Constants.CONTEXT_FROM_WEBHOOK);
@@ -61,6 +69,7 @@ HttpWebHookThermostatAccessory.prototype.changeFromServer = function(urlParams) 
       cachedCurTemp = 10;
     }
     this.storage.setItemSync("http-webhook-target-temperature-" + this.id, urlParams.targettemperature);
+    deviceReport(this, 'target-temperature');
     if (cachedCurTemp !== urlParams.targettemperature) {
       this.log(this.name + ": Change target Temperature for thermostat to '%d'.", urlParams.targettemperature);
       this.service.getCharacteristic(Characteristic.TargetTemperature).updateValue(urlParams.targettemperature, undefined, Constants.CONTEXT_FROM_WEBHOOK);
@@ -72,6 +81,7 @@ HttpWebHookThermostatAccessory.prototype.changeFromServer = function(urlParams) 
       cachedState = Characteristic.CurrentHeatingCoolingState.OFF;
     }
     this.storage.setItemSync("http-webhook-current-heating-cooling-state-" + this.id, urlParams.currentstate);
+    deviceReport(this, 'current-heating-cooling-state');
     if (cachedState !== urlParams.currentstate) {
       if (urlParams.currentstate) {
         this.log(this.name + ": Change Current Heating Cooling State for thermostat to '%s'.", urlParams.currentstate);
@@ -85,6 +95,7 @@ HttpWebHookThermostatAccessory.prototype.changeFromServer = function(urlParams) 
       cachedState = Characteristic.TargetHeatingCoolingState.OFF;
     }
     this.storage.setItemSync("http-webhook-target-heating-cooling-state-" + this.id, urlParams.targetstate);
+    deviceReport(this, 'target-heating-cooling-state');
     if (cachedState !== urlParams.targetstate) {
       if (urlParams.targetstate) {
         this.log(this.name + ": Change Target Heating Cooling State for thermostat to '%s'.", urlParams.targetstate);
@@ -108,14 +119,16 @@ HttpWebHookThermostatAccessory.prototype.getTargetTemperature = function(callbac
 
 HttpWebHookThermostatAccessory.prototype.setTargetTemperature = function(temp, callback, context) {
   this.log(this.name + ": Target temperature for '%s'...", this.id);
-  this.storage.setItemSync("http-webhook-target-temperature-" + this.id, temp);
+  const complete = writeCallback(this, ['target-temperature'], () => {
+    this.storage.setItemSync("http-webhook-target-temperature-" + this.id, temp);
+  }, callback, () => Number(this.storage.getItemSync("http-webhook-target-temperature-" + this.id)) === temp);
   var urlToCall = this.setTargetTemperatureURL.replace("%f", temp);
   var urlMethod = this.setTargetTemperatureMethod;
   var urlBody = this.setTargetTemperatureBody;
   var urlForm = this.setTargetTemperatureForm;
   var urlHeaders = this.setTargetTemperatureHeaders;
 
-  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context);
+  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
 };
 
 HttpWebHookThermostatAccessory.prototype.getCurrentTemperature = function(callback) {
@@ -130,7 +143,7 @@ HttpWebHookThermostatAccessory.prototype.getCurrentTemperature = function(callba
 HttpWebHookThermostatAccessory.prototype.getTargetHeatingCoolingState = function(callback) {
   this.log.debug(this.name + ": Getting current Target Heating Cooling state for '%s'...", this.id);
   var state = this.storage.getItemSync("http-webhook-target-heating-cooling-state-" + this.id);
-  if (state === undefined) {
+  if (!this.supportedModes.includes(Number(state))) {
     state = Characteristic.TargetHeatingCoolingState.OFF;
   }
   callback(null, state);
@@ -138,14 +151,16 @@ HttpWebHookThermostatAccessory.prototype.getTargetHeatingCoolingState = function
 
 HttpWebHookThermostatAccessory.prototype.setTargetHeatingCoolingState = function(newState, callback, context) {
   this.log(this.name + ": Target Heating Cooling state for '%s'...", this.id);
-  this.storage.setItemSync("http-webhook-target-heating-cooling-state-" + this.id, newState);
+  const complete = writeCallback(this, ['target-heating-cooling-state'], () => {
+    this.storage.setItemSync("http-webhook-target-heating-cooling-state-" + this.id, newState);
+  }, callback, () => Number(this.storage.getItemSync("http-webhook-target-heating-cooling-state-" + this.id)) === newState);
   var urlToCall = this.setTargetHeatingCoolingStateURL.replace("%b", newState);
   var urlMethod = this.setTargetHeatingCoolingStateMethod;
   var urlBody = this.setTargetHeatingCoolingStateBody;
   var urlForm = this.setTargetHeatingCoolingStateForm;
   var urlHeaders = this.setTargetHeatingCoolingStateHeaders;
 
-  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context);
+  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
 };
 
 HttpWebHookThermostatAccessory.prototype.getCurrentHeatingCoolingState = function(callback) {

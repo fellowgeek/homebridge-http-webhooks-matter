@@ -1,5 +1,6 @@
 const Constants = require('../../Constants');
 const Util = require('../../Util');
+const { deviceReport, writeCallback } = require('../../matter/writeState');
 
 function HttpWebHookGarageDoorOpenerAccessory(ServiceParam, CharacteristicParam, platform, garageDoorOpenerConfig) {
   Service = ServiceParam;
@@ -42,6 +43,7 @@ HttpWebHookGarageDoorOpenerAccessory.prototype.changeFromServer = function(urlPa
       cachedCurrentDoorState = Characteristic.CurrentDoorState.CLOSED;
     }
     this.storage.setItemSync("http-webhook-current-door-state-" + this.id, urlParams.currentdoorstate);
+    deviceReport(this, 'current-door-state');
     if (cachedCurrentDoorState !== urlParams.currentdoorstate) {
       if (urlParams.currentdoorstate) {
         this.log(this.name + ": Change Current Door State for garage door opener to '%s'.", urlParams.currentdoorstate);
@@ -55,6 +57,7 @@ HttpWebHookGarageDoorOpenerAccessory.prototype.changeFromServer = function(urlPa
       cachedTargetDoorState = Characteristic.TargetDoorState.CLOSED;
     }
     this.storage.setItemSync("http-webhook-target-door-state-" + this.id, urlParams.targetdoorstate);
+    deviceReport(this, 'target-door-state');
     if (cachedTargetDoorState !== urlParams.targetdoorstate) {
       if (urlParams.targetdoorstate) {
         this.log(this.name + ": Change Target Door State for garage door opener to '%s'.", urlParams.targetdoorstate);
@@ -68,10 +71,11 @@ HttpWebHookGarageDoorOpenerAccessory.prototype.changeFromServer = function(urlPa
       cachedObstructionDetected = false;
     }
     this.storage.setItemSync("http-webhook-obstruction-detected-" + this.id, urlParams.obstructiondetected);
+    deviceReport(this, 'obstruction-detected');
     if (cachedObstructionDetected !== urlParams.obstructiondetected) {
       if (urlParams.obstructiondetected) {
         this.log(this.name + ": Change Obstruction Detected for garage door opener to '%s'.", urlParams.obstructiondetected);
-        this.service.getCharacteristic(Characteristic.ObstructionDetected).updateValue(urlParams.obstructiondetected, undefined, Constants.CONTEXT_FROM_WEBHOOK);
+        this.service.getCharacteristic(Characteristic.ObstructionDetected).updateValue(urlParams.obstructiondetected === 'true', undefined, Constants.CONTEXT_FROM_WEBHOOK);
       }
     }
   }
@@ -94,8 +98,6 @@ HttpWebHookGarageDoorOpenerAccessory.prototype.getTargetDoorState = function(cal
 
 HttpWebHookGarageDoorOpenerAccessory.prototype.setTargetDoorState = function(newState, callback, context) {
   this.log(this.name + ": Target Door State for '%s'...", this.id);
-  this.storage.setItemSync("http-webhook-target-door-state-" + this.id, newState);
-
   var doOpen = newState === Characteristic.TargetDoorState.OPEN;
   var newHomeKitState = doOpen ? Characteristic.CurrentDoorState.OPEN : Characteristic.CurrentDoorState.CLOSED;
   var newHomeKitStateTarget = doOpen ? Characteristic.TargetDoorState.OPEN : Characteristic.TargetDoorState.CLOSED;
@@ -111,10 +113,18 @@ HttpWebHookGarageDoorOpenerAccessory.prototype.setTargetDoorState = function(new
     urlForm = this.setTargetDoorStateOpenForm;
     urlHeaders = this.setTargetDoorStateOpenHeaders;
   }
-  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context, (function() {
-    this.service.getCharacteristic(Characteristic.TargetDoorState).updateValue(newHomeKitStateTarget, undefined, null);
-    this.service.getCharacteristic(Characteristic.CurrentDoorState).updateValue(newHomeKitState, undefined, null);
-  }).bind(this));
+  const complete = writeCallback(this, ['target-door-state', 'current-door-state', 'obstruction-detected'], () => {
+    this.storage.setItemSync("http-webhook-target-door-state-" + this.id, newState);
+  }, error => {
+    if (!error) {
+      // Keep the legacy HomeKit estimate. Only the opener's own reports write
+      // its persistent current position, which the Matter closure reads.
+      this.service.getCharacteristic(Characteristic.TargetDoorState).updateValue(newHomeKitStateTarget, undefined, null);
+      this.service.getCharacteristic(Characteristic.CurrentDoorState).updateValue(newHomeKitState, undefined, null);
+    }
+    callback(error);
+  });
+  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
 };
 
 HttpWebHookGarageDoorOpenerAccessory.prototype.getCurrentDoorState = function(callback) {
@@ -132,7 +142,7 @@ HttpWebHookGarageDoorOpenerAccessory.prototype.getObstructionDetected = function
   if (state === undefined) {
     state = false;
   }
-  callback(null, state);
+  callback(null, state === true || state === 'true');
 };
 
 HttpWebHookGarageDoorOpenerAccessory.prototype.getServices = function() {

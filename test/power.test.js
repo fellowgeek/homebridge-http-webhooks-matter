@@ -1,0 +1,126 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { fixture, until } = require('./fixture');
+
+test('saved light upgrade, paired switch, outlet feedback, HTTP failure and pending dimmer feedback', async t => {
+  const f = await fixture(t);
+  const saved = path.join(f.storage, 'matter', '020000123456');
+  fs.mkdirSync(saved, { recursive: true });
+  fs.copyFileSync(path.join(__dirname, 'fixtures/early-light.json'), path.join(saved, 'accessories.json'));
+  const power = id => ({ on_url: f.base + '/' + id + '/on', off_url: f.base + '/' + id + '/off' });
+  const bulb = { id: 'switch-020', name: 'Office', ...power('bulb') };
+  const config = { lights: [bulb], switches: [{ id: 'tv-02', name: 'TV', ...power('tv') }],
+    outlets: [{ id: 'plug', name: 'Outlet', ...power('plug') }] };
+  const selection = { lightIds: [bulb.id], switchIds: ['tv-02'] };
+  const first = await f.boot(config, selection, 3);
+  assert.equal(first.Office.uuid, '0a35d87d-18d8-4a6e-b76e-9dbe98eac947');
+  assert.equal(first.TV.uuid, '6e7cf897-3837-4d12-a4bc-43b55502e6db');
+  assert.equal(first.Office.serial, '0a35d87d18d84a6eb76e9dbe98eac947');
+  assert.equal(first.TV.serial, '6e7cf89738374d12a4bc43b55502e6db');
+  assert.ok(first.Office.endpoint > 0 && first.TV.endpoint > 0);
+  assert.equal(first.Office.type, 'OnOffLight');
+  const identity = await f.call('state', first.Office.uuid, 'bridgedDeviceBasicInformation');
+  const powerCommand = (device, on) => f.call('command', device.uuid, 'onOff', on ? 'on' : 'off');
+  for (const [name, id, route] of [['Office', bulb.id, 'bulb'], ['TV', 'tv-02', 'tv'], ['Outlet', 'plug', 'plug']]) {
+    const start = f.calls.length;
+    await powerCommand(first[name], true);
+    assert.equal((await f.hook(id)).state, true);
+    await f.call('hap', name, 'On', false);
+    await f.expect(first[name].uuid, 'onOff', 'onOff', false);
+    await f.hook(id, { state: true });
+    await f.expect(first[name].uuid, 'onOff', 'onOff', true);
+    assert.deepEqual(f.calls.slice(start), ['/' + route + '/on', '/' + route + '/off']);
+  }
+  await f.hook('plug', { stateOutletInUse: true });
+  assert.equal(await f.call('hap', 'Outlet', 'OutletInUse'), true);
+  f.setResponse(res => { res.statusCode = 503; res.end(); });
+  await assert.rejects(powerCommand(first.Outlet, false));
+  assert.equal((await f.hook('plug')).state, true);
+  f.setResponse(res => res.end());
+  let switchResponse;
+  f.setResponse(res => { switchResponse = res; });
+  const superseded = assert.rejects(powerCommand(first.TV, false));
+  await until(() => switchResponse, 'device did not receive off command');
+  await f.hook('tv-02', { state: true });
+  switchResponse.end();
+  await superseded;
+  await f.expect(first.TV.uuid, 'onOff', 'onOff', true);
+  f.setResponse(res => res.end());
+  let confirmation;
+  f.setResponse(res => { confirmation = res; });
+  const confirmed = powerCommand(first.TV, false);
+  await until(() => confirmation, 'device did not receive repeated off command');
+  await f.hook('tv-02', { state: false });
+  confirmation.end();
+  await confirmed;
+  await f.expect(first.TV.uuid, 'onOff', 'onOff', false);
+  for (const newerSucceeds of [false, true]) {
+    let firstResponse;
+    f.setResponse(res => { firstResponse = res; });
+    const older = f.call('hap', 'TV', 'On', !newerSucceeds);
+    const settled = newerSucceeds ? assert.rejects(older) : older;
+    await until(() => firstResponse, 'first switch write missing');
+    f.setResponse(res => { res.statusCode = newerSucceeds ? 200 : 503; res.end(); });
+    const newer = f.call('hap', 'TV', 'On', newerSucceeds);
+    if (newerSucceeds) await newer;
+    else await assert.rejects(newer);
+    firstResponse.end();
+    await settled;
+    await f.expect(first.TV.uuid, 'onOff', 'onOff', true);
+  }
+  f.setResponse(res => res.end());
+  bulb.brightness_url = f.base + '/level/%brightnessPlaceholder';
+  bulb.brightness_factor = 2;
+  const next = await f.boot(config, undefined, 3);
+  assert.deepEqual(next.Office, { ...first.Office, type: 'DimmableLight' });
+  assert.deepEqual(next.TV, first.TV);
+  assert.equal((await f.call('state', next.Office.uuid, 'bridgedDeviceBasicInformation')).uniqueId, identity.uniqueId);
+  const level = value => f.call('attributes', next.Office.uuid, 'levelControl', { currentLevel: value });
+  for (const [value, percent] of [[64, 25], [127, 50], [254, 100], [1, 0]]) {
+    const start = f.calls.length;
+    await level(value);
+    assert.deepEqual(f.calls.slice(start), ['/level/' + percent * 2]);
+    assert.equal((await f.hook(bulb.id)).brightness, percent);
+    assert.equal((await f.hook(bulb.id)).state, percent > 0);
+  }
+  const levelOnly = value => f.call('command', next.Office.uuid, 'levelControl', 'moveToLevel', {
+    level: value, transitionTime: 0, optionsMask: { executeIfOff: true }, optionsOverride: { executeIfOff: true }
+  });
+  await levelOnly(127);
+  assert.equal((await f.hook(bulb.id)).state, false);
+  assert.equal(f.calls.at(-1), '/level/100');
+  let brightnessResponse;
+  f.setResponse(res => { brightnessResponse = res; });
+  const independent = levelOnly(64);
+  await until(() => brightnessResponse, 'level-only command missing');
+  await f.hook(bulb.id, { state: true });
+  brightnessResponse.end();
+  await independent;
+  await f.expect(next.Office.uuid, 'onOff', 'onOff', true);
+  assert.equal((await f.hook(bulb.id)).brightness, 25);
+  f.setResponse(res => res.end());
+  await f.hook(bulb.id, { state: true, value: 80 });
+  await f.expect(next.Office.uuid, 'levelControl', 'currentLevel', 102);
+  assert.equal(await f.call('hap', 'Office', 'Brightness'), 40);
+  f.setResponse(res => { res.statusCode = 503; res.end(); });
+  await assert.rejects(level(220));
+  assert.equal((await f.hook(bulb.id)).brightness, 80);
+  let response;
+  f.setResponse(res => { response = res; });
+  const late = assert.rejects(level(200));
+  await until(() => response, 'device did not receive level command');
+  await f.hook(bulb.id, { value: 50 });
+  response.end();
+  await late;
+  await f.expect(next.Office.uuid, 'levelControl', 'currentLevel', 64);
+  assert.equal((await f.hook(bulb.id)).brightness, 50);
+  f.setResponse(res => res.end());
+  await f.boot(config, selection, 3);
+  await f.expect(next.Office.uuid, 'levelControl', 'currentLevel', 64);
+  await f.boot(config, undefined, 0, false);
+  await f.call('hap', 'Office', 'Brightness', 35);
+  assert.equal(f.calls.at(-1), '/level/70');
+  assert.equal((await f.hook(bulb.id)).brightness, 35);
+});

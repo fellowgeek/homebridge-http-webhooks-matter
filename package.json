@@ -2,7 +2,7 @@
   "name": "homebridge-http-webhooks-matter",
   "version": "0.2.1-matter.2",
   "displayName": "Homebridge HTTP Webhooks Matter",
-  "description": "Connect HTTP devices to HomeKit and expose selected webhook lights and switches over Matter.",
+  "description": "Connect HTTP devices to HomeKit and automatically bridge supported webhook accessories over Matter.",
   "license": "GPL-3.0-only",
   "files": [
     "index.js",
@@ -48,5 +48,11 @@
   "author": "benzman81",
   "contributors": [
     "Erfan Reed"
-  ]
+  ],
+  "devDependencies": {
+    "homebridge": "2.5.1"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  }
 }

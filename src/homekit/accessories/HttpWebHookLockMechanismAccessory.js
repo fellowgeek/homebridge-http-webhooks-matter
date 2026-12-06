@@ -1,5 +1,6 @@
 const Constants = require('../../Constants');
 const Util = require('../../Util');
+const { deviceReport, writeCallback } = require('../../matter/writeState');
 
 function HttpWebHookLockMechanismAccessory(ServiceParam, CharacteristicParam, platform, lockMechanismOpenerConfig) {
   Service = ServiceParam;
@@ -41,6 +42,7 @@ HttpWebHookLockMechanismAccessory.prototype.changeFromServer = function(urlParam
       cachedLockCurrentState = Characteristic.LockCurrentState.SECURED;
     }
     this.storage.setItemSync("http-webhook-lock-current-state-" + this.id, urlParams.lockcurrentstate);
+    deviceReport(this, 'lock-current-state');
     if (cachedLockCurrentState !== urlParams.lockcurrentstate) {
       if (urlParams.lockcurrentstate) {
         this.log(this.name + ": Change Current Lock State for locking to '%s'.", urlParams.lockcurrentstate);
@@ -54,6 +56,7 @@ HttpWebHookLockMechanismAccessory.prototype.changeFromServer = function(urlParam
       cachedLockTargetState = Characteristic.LockTargetState.SECURED;
     }
     this.storage.setItemSync("http-webhook-lock-target-state-" + this.id, urlParams.locktargetstate);
+    deviceReport(this, 'lock-target-state');
     if (cachedLockTargetState !== urlParams.locktargetstate) {
       if (urlParams.locktargetstate) {
         this.log(this.name + ": Change Target Lock State for locking to '%s'.", urlParams.locktargetstate);
@@ -83,7 +86,7 @@ HttpWebHookLockMechanismAccessory.prototype.setLockTargetState = function(homeKi
   var newHomeKitStateTarget = doLock ? Characteristic.LockTargetState.SECURED : Characteristic.LockTargetState.UNSECURED;
 
   this.log(this.name + ": Target Lock State for '%s' to '%s'...", this.id, doLock);
-  this.storage.setItemSync("http-webhook-lock-target-state-" + this.id, homeKitState);
+  if (!this.reportMatter) this.storage.setItemSync("http-webhook-lock-target-state-" + this.id, homeKitState);
   var urlToCall = this.setLockTargetStateCloseURL;
   var urlMethod = this.setLockTargetStateCloseMethod;
   var urlBody = this.setLockTargetStateCloseBody;
@@ -98,15 +101,21 @@ HttpWebHookLockMechanismAccessory.prototype.setLockTargetState = function(homeKi
     urlHeaders = this.setLockTargetStateOpenHeaders;
   }
 
-  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context, (function() {
+  const save = () => {
+    this.storage.setItemSync("http-webhook-lock-target-state-" + this.id, newHomeKitStateTarget);
     this.storage.setItemSync("http-webhook-lock-current-state-" + this.id, newHomeKitState);
     this.service.getCharacteristic(Characteristic.LockTargetState).updateValue(newHomeKitStateTarget, undefined, null);
     this.service.getCharacteristic(Characteristic.LockCurrentState).updateValue(newHomeKitState, undefined, null);
-  }).bind(this), (function() {
+  };
+  if (this.reportMatter) {
+    const complete = writeCallback(this, ['lock-current-state', 'lock-target-state'], save, callback);
+    return Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
+  }
+  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context, save, () => {
     this.storage.setItemSync("http-webhook-lock-current-state-" + this.id, Characteristic.LockCurrentState.UNKNOWN);
     this.service.getCharacteristic(Characteristic.LockTargetState).updateValue(newHomeKitStateTarget, undefined, null);
     this.service.getCharacteristic(Characteristic.LockCurrentState).updateValue(Characteristic.LockCurrentState.UNKNOWN, undefined, null);
-  }).bind(this));
+  });
 };
 
 HttpWebHookLockMechanismAccessory.prototype.getLockCurrentState = function(callback) {

@@ -1,5 +1,6 @@
 const Constants = require('../../Constants');
 const Util = require('../../Util');
+const { deviceReport, writeCallback } = require('../../matter/writeState');
 
 function HttpWebHookWindowCoveringAccessory(ServiceParam, CharacteristicParam, platform, windowcoveringConfig) {
   Service = ServiceParam;
@@ -43,6 +44,7 @@ function HttpWebHookWindowCoveringAccessory(ServiceParam, CharacteristicParam, p
   this.setTargetPositionCloseBody = windowcoveringConfig["close_body"] || "";
   this.setTargetPositionCloseForm = windowcoveringConfig["close_form"] || "";
   this.setTargetPositionCloseHeaders = windowcoveringConfig["close_headers"] || "{}";
+  this.positionConvention = windowcoveringConfig.positionConvention || "legacy";
   this.autoSetCurrentPosition = windowcoveringConfig["auto_set_current_position"] || false;
 
   this.informationService = new Service.AccessoryInformation();
@@ -63,6 +65,7 @@ HttpWebHookWindowCoveringAccessory.prototype.changeFromServer = function(urlPara
       cachedCurrentPosition = 100;
     }
     this.storage.setItemSync("http-webhook-current-position-" + this.id, urlParams.currentposition);
+    deviceReport(this, 'current-position');
     if (cachedCurrentPosition !== urlParams.currentposition) {
       this.log(this.name + ": Change Current Window Covering for covers to '%s'.", urlParams.currentposition);
       this.service.getCharacteristic(Characteristic.CurrentPosition).updateValue(urlParams.currentposition, undefined, Constants.CONTEXT_FROM_WEBHOOK);
@@ -75,6 +78,7 @@ HttpWebHookWindowCoveringAccessory.prototype.changeFromServer = function(urlPara
       cachedTargetPosition = 100;
     }
     this.storage.setItemSync("http-webhook-target-position-" + this.id, urlParams.targetposition);
+    deviceReport(this, 'target-position');
     if (cachedTargetPosition !== urlParams.targetposition) {
       if (urlParams.targetposition) {
         this.log(this.name + ": Change Target Position for covers to '%s'.", urlParams.targetposition);
@@ -88,6 +92,7 @@ HttpWebHookWindowCoveringAccessory.prototype.changeFromServer = function(urlPara
       cachedPositionState = false;
     }
     this.storage.setItemSync("http-webhook-position-state-" + this.id, urlParams.positionstate);
+    deviceReport(this, 'position-state');
     if (cachedPositionState !== urlParams.positionstate) {
       if (urlParams.positionstate) {
         this.log(this.name + ": Change Position State for covers to '%s'.", urlParams.positionstate);
@@ -115,16 +120,18 @@ HttpWebHookWindowCoveringAccessory.prototype.getTargetPosition = function(callba
 HttpWebHookWindowCoveringAccessory.prototype.setTargetPosition = function(newState, callback, context) {
   this.log(this.name + ": Target Position State for '%s'...", this.id);
   this.log(this.name + ": New target state is: " + newState);
-  this.storage.setItemSync("http-webhook-target-position-" + this.id, newState);
-  if(this.autoSetCurrentPosition) {
-    this.storage.setItemSync("http-webhook-current-position-" + this.id, newState);
-  }
+  const fields = this.autoSetCurrentPosition ? ['target-position', 'current-position'] : ['target-position'];
+  const save = () => {
+    this.storage.setItemSync("http-webhook-target-position-" + this.id, newState);
+    if (this.autoSetCurrentPosition) this.storage.setItemSync("http-webhook-current-position-" + this.id, newState);
+  };
+  const open = this.positionConvention === 'homekit' ? newState >= 95 : newState === 0;
   var urlToCall = this.setTargetPositionCloseURL;
   var urlMethod = this.setTargetPositionCloseMethod;
   var urlBody = this.setTargetPositionCloseBody;
   var urlForm = this.setTargetPositionCloseForm;
   var urlHeaders = this.setTargetPositionCloseHeaders;
-  if (newState === 0) {
+  if (open) {
     urlToCall = this.setTargetPositionOpenURL;
     urlMethod = this.setTargetPositionOpenMethod;
     urlBody = this.setTargetPositionOpenBody;
@@ -159,7 +166,7 @@ HttpWebHookWindowCoveringAccessory.prototype.setTargetPosition = function(newSta
     urlForm = this.setTargetPositionOpen80Form;
     urlHeaders = this.setTargetPositionOpen80Headers;
   }
-  if (newState >= 95) {
+  if (!open && (newState >= 95 || newState === 0)) {
     urlToCall = this.setTargetPositionCloseURL;
     urlMethod = this.setTargetPositionCloseMethod;
     urlBody = this.setTargetPositionCloseBody;
@@ -167,15 +174,21 @@ HttpWebHookWindowCoveringAccessory.prototype.setTargetPosition = function(newSta
     urlHeaders = this.setTargetPositionCloseHeaders;
   }
 
-  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context, (function() {
+  if (context === Constants.CONTEXT_FROM_MATTER && !urlToCall) return callback(new Error('No covering action configured for this position.'));
+  const notify = () => {
     this.service.getCharacteristic(Characteristic.TargetPosition).updateValue(newState, undefined, null);
-    if(this.autoSetCurrentPosition) {
-      this.log(this.name + ": New current state is: " + newState);
-      setTimeout(function() {
-        this.service.getCharacteristic(Characteristic.CurrentPosition).updateValue(newState, undefined, null);
-      }.bind(this), 1000);
+    if (this.autoSetCurrentPosition) {
+      setTimeout(() => {
+        const actual = this.storage.getItemSync("http-webhook-current-position-" + this.id);
+        this.service.getCharacteristic(Characteristic.CurrentPosition).updateValue(actual, undefined, null);
+      }, 1000);
     }
-  }).bind(this), null, Constants.COVERS_REQUEST_TIMEOUT);
+  };
+  const complete = writeCallback(this, fields, save, error => {
+    if (!error) notify();
+    callback(error);
+  });
+  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context, null, null, Constants.COVERS_REQUEST_TIMEOUT);
 };
 
 HttpWebHookWindowCoveringAccessory.prototype.getCurrentPosition = function(callback) {

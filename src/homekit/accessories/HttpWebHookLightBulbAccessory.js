@@ -1,6 +1,6 @@
 const Constants = require('../../Constants');
 const Util = require('../../Util');
-const powerWriteCallback = require('../../matter/powerWriteCallback');
+const { writeCallback, deviceReport } = require('../../matter/writeState');
 
 function HttpWebHookLightBulbAccessory(ServiceParam, CharacteristicParam, platform, lightConfig) {
   Service = ServiceParam;
@@ -12,8 +12,6 @@ function HttpWebHookLightBulbAccessory(ServiceParam, CharacteristicParam, platfo
 
   this.id = lightConfig["id"];
   this.type = "lightbulb";
-  this.powerRevision = 0;
-  this.confirmedPowerRevision = 0;
   this.name = lightConfig["name"];
   this.rejectUnauthorized = lightConfig["rejectUnauthorized"] === undefined ? true: lightConfig["rejectUnauthorized"] === true;
   this.onURL = lightConfig["on_url"] || "";
@@ -52,39 +50,33 @@ HttpWebHookLightBulbAccessory.prototype.changeFromServer = function(urlParams) {
   if (cachedBrightness === undefined) {
     cachedBrightness = -1;
   }
-  if (!urlParams.state && !urlParams.value) {
-    return {
-      "success" : true,
-      "brightness" : cachedBrightness,
-      "state" : cachedState
-    };
+  if (urlParams.state === undefined && urlParams.value === undefined) {
+    return { success: true, brightness: cachedBrightness, state: cachedState };
   }
-  else {
-    var brightness = urlParams.value || cachedBrightness;
-    var state = urlParams.state || cachedState;
-    var stateBool = state === "true" || state === true;
-    this.storage.setItemSync("http-webhook-" + this.id, stateBool);
-    var brightnessInt = parseInt(brightness);
-    if (urlParams.value !== undefined) {
-      this.storage.setItemSync("http-webhook-brightness-" + this.id, brightnessInt);
+  const fields = [];
+  if (urlParams.value !== undefined) {
+    const raw = urlParams.value;
+    const brightness = Number(raw);
+    if (typeof raw !== 'string' || !raw.trim() || !Number.isFinite(brightness) || brightness < 0) {
+      return { success: false, error: 'Invalid brightness.' };
     }
-    if (this.reportMatterPower && urlParams.state !== undefined) {
-      this.confirmedPowerRevision = ++this.powerRevision;
-      this.reportMatterPower();
-    }
-    if (cachedState !== stateBool || cachedBrightness != brightnessInt) {
-      var brightnessToSet = Math.ceil(brightnessInt / this.brightnessFactor);
-      this.log(this.name + ": Change HomeKit state for light to '%s'.", stateBool);
-      this.service.getCharacteristic(Characteristic.On).updateValue(stateBool, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-      if (urlParams.value !== undefined) {
-        this.log(this.name + ": Change HomeKit brightness for light to '%s'.", brightnessToSet);
-        this.service.getCharacteristic(Characteristic.Brightness).updateValue(brightnessToSet, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-      }
-    }
-    return {
-      "success" : true
-    };
+    // Keep the webhook's device-scale cache. Commands historically store a
+    // HomeKit percentage in that same key, so also remember the normalized value.
+    const deviceLevel = Math.trunc(brightness);
+    const percent = Math.min(100, Math.ceil(deviceLevel / this.brightnessFactor));
+    this.storage.setItemSync('http-webhook-brightness-' + this.id, deviceLevel);
+    this.storage.setItemSync('http-webhook-brightness-percent-' + this.id, percent);
+    this.service.getCharacteristic(Characteristic.Brightness).updateValue(percent, undefined, Constants.CONTEXT_FROM_WEBHOOK);
+    fields.push('brightness');
   }
+  if (urlParams.state !== undefined) {
+    const on = urlParams.state === 'true';
+    this.storage.setItemSync('http-webhook-' + this.id, on);
+    this.service.getCharacteristic(Characteristic.On).updateValue(on, undefined, Constants.CONTEXT_FROM_WEBHOOK);
+    fields.push('power');
+  }
+  deviceReport(this, ...fields);
+  return { success: true };
 };
 
 HttpWebHookLightBulbAccessory.prototype.getState = function(callback) {
@@ -99,7 +91,8 @@ HttpWebHookLightBulbAccessory.prototype.getState = function(callback) {
 HttpWebHookLightBulbAccessory.prototype.setState = function(powerOn, callback, context) {
   this.log(this.name + ": Light state for '%s'...", this.id);
   const saveState = () => this.storage.setItemSync("http-webhook-" + this.id, powerOn);
-  const complete = powerWriteCallback(this, powerOn, saveState, callback, context);
+  const complete = writeCallback(this, ['power'], saveState, callback,
+    () => this.storage.getItemSync('http-webhook-' + this.id) === powerOn);
   var urlToCall = this.onURL;
   var urlMethod = this.onMethod;
   var urlBody = this.onBody;
@@ -116,29 +109,34 @@ HttpWebHookLightBulbAccessory.prototype.setState = function(powerOn, callback, c
 };
 
 HttpWebHookLightBulbAccessory.prototype.getBrightness = function(callback) {
-  this.log.debug(this.name + ": Getting current brightness for '%s'...", this.id);
-  var state = this.storage.getItemSync("http-webhook-" + this.id);
-  if (state === undefined) {
-    state = false;
-  }
-  var brightness = 0;
-  if (state) {
-    brightness = this.storage.getItemSync("http-webhook-brightness-" + this.id);
-    if (brightness === undefined || brightness === -1) {
-      brightness = 100;
-    }
-  }
-  callback(null, parseInt(brightness));
+  const on = this.storage.getItemSync('http-webhook-' + this.id);
+  callback(null, on ? this.brightnessPercent() : 0);
+};
+
+HttpWebHookLightBulbAccessory.prototype.brightnessPercent = function() {
+  const percent = this.storage.getItemSync('http-webhook-brightness-percent-' + this.id);
+  if (Number.isFinite(percent)) return percent;
+  const raw = this.storage.getItemSync('http-webhook-brightness-' + this.id);
+  if (raw === undefined || Number(raw) === -1) return 100;
+  const level = Number(raw);
+  if (!Number.isFinite(level)) return 100;
+  return Math.max(0, Math.min(100, level > 100 ? Math.ceil(level / this.brightnessFactor) : level));
 };
 
 HttpWebHookLightBulbAccessory.prototype.setBrightness = function(brightness, callback, context) {
   this.log(this.name + ": Light brightness for '%s'...", this.id);
-  var newState = brightness > 0;
+  const levelOnly = context === Constants.CONTEXT_LEVEL_ONLY;
+  const newState = levelOnly
+    ? this.storage.getItemSync('http-webhook-' + this.id) === true
+    : brightness > 0;
   const saveState = () => {
-    this.storage.setItemSync("http-webhook-" + this.id, newState);
+    if (!levelOnly) this.storage.setItemSync("http-webhook-" + this.id, newState);
     this.storage.setItemSync("http-webhook-brightness-" + this.id, brightness);
+    this.storage.setItemSync("http-webhook-brightness-percent-" + this.id, brightness);
   };
-  const complete = powerWriteCallback(this, newState, saveState, callback, context);
+  const fields = levelOnly ? ['brightness'] : ['power', 'brightness'];
+  const complete = writeCallback(this, fields, saveState, callback, () =>
+    (levelOnly || this.storage.getItemSync('http-webhook-' + this.id) === newState) && this.brightnessPercent() === brightness);
   var brightnessFactor = this.brightnessFactor;
   var brightnessToSet = Math.ceil(brightness * brightnessFactor);
   var urlToCall = this.replaceVariables(this.brightnessURL, newState, brightnessToSet);

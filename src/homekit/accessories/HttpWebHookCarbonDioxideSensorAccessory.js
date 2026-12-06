@@ -1,3 +1,4 @@
+const { reading } = require('../../matter/measurements');
 const Constants = require('../../Constants');
 
 function HttpWebHookCarbonDioxideSensorAccessory(ServiceParam, CharacteristicParam, platform, sensorConfig) {
@@ -24,7 +25,7 @@ function HttpWebHookCarbonDioxideSensorAccessory(ServiceParam, CharacteristicPar
 }
 
 HttpWebHookCarbonDioxideSensorAccessory.prototype.changeFromServer = function(urlParams) {
-  var cached = this.storage.getItemSync("http-webhook-" + this.id) || 0;
+  var cached = this.storage.getItemSync("http-webhook-carbon-dioxide-level-" + this.id) || 0;
   if (urlParams.value === undefined) {
     this.log.debug(this.name + ": No urlValue");
     return {
@@ -33,11 +34,13 @@ HttpWebHookCarbonDioxideSensorAccessory.prototype.changeFromServer = function(ur
     };
   }
   var urlValue = urlParams.value;
+  if (reading(urlValue, 0, 100000) === null) return { success: false, error: 'Invalid CO2 concentration.' };
   var co2Detected = urlValue > this.co2PeakLevel;
   this.log.debug(this.name + ": urlValue: "+ urlValue);
   this.log.debug(this.name + ": co2Detected: "+ co2Detected);
   this.storage.setItemSync("http-webhook-carbon-dioxide-level-" + this.id, urlValue);
   this.storage.setItemSync("http-webhook-carbon-dioxide-detected-" + this.id, co2Detected);
+  if (this.reportMatter) this.reportMatter();
   this.log.debug(this.name + ": cached: "+ cached);
   this.log.debug(this.name + ": cached !== urlValue: "+ (cached !== urlValue));
   if (cached !== urlValue) {

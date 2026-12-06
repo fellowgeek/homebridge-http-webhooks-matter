@@ -1,113 +1,142 @@
-// Homebridge restores Matter endpoints to dynamic platforms. Keep that lifecycle
-// separate from the static platform which owns the existing HomeKit accessories.
 const { name: pluginName } = require('../../package.json');
-// The first Matter builds used this namespace for paired endpoint UUIDs.
+const { CONTEXT_FROM_MATTER } = require('../Constants');
+const { sensorEndpoint, co2Endpoint } = require('./sensors');
+const { statelessSwitch, doorbell, pushButton } = require('./buttons');
 const uuidNamespace = 'homebridge-http-webhooks';
-const platformName = 'HttpWebHooksMatter';
-const accessoriesByBridge = new WeakMap();
-const matterCommand = Symbol('Matter power command');
+const platformName = 'HttpWebHooks';
+const restoredByBridge = new WeakMap();
+
+const { fan, covering, thermostat, valve, lock } = require('./actuators');
+const garage = require('./garage');
+const powerEndpoint = require('./power');
+
+// Map the existing accessory type to its stable Matter UUID kind and factory.
+const mappings = new Map([
+  ['sensor', ['sensor', sensorEndpoint]],
+  ['lightbulb', ['light', powerEndpoint]],
+  ['switch', ['switch', powerEndpoint]],
+  ['outlet', ['outlet', powerEndpoint]],
+  ['co2', ['co2Sensor', co2Endpoint]],
+  ['statelessswitch', ['statelessSwitch', statelessSwitch]],
+  ['pushbutton', ['pushButton', pushButton]],
+  ['fanv2', ['fan', fan]],
+  ['windowcovering', ['covering', covering]],
+  ['thermostat', ['thermostat', thermostat]],
+  ['valve', ['valve', valve]],
+  ['lockmechanism', ['lock', lock]],
+  ['garagedooropener', ['garage', garage]],
+  ['doorbell', ['doorbell', doorbell]]
+]);
 
 class HttpWebHooksMatter {
-  static rememberAccessories(api, accessories) {
-    const available = accessoriesByBridge.get(api) || [];
-    accessoriesByBridge.set(api, available.concat(accessories));
-  }
-
   constructor(log, config, api) {
     this.log = log;
     this.api = api;
-    this.lightIds = config.lightIds;
-    this.switchIds = config.switchIds;
-    this.cached = [];
-    api.on('didFinishLaunching', () => {
-      this.start().catch(error => log.error('Could not start webhook Matter accessories: %s', error.message));
-    });
+    if (!restoredByBridge.has(api)) restoredByBridge.set(api, []);
+    this.cached = restoredByBridge.get(api);
   }
 
+  // Also receives records owned by installations with the former companion.
   configureMatterAccessory(accessory) {
     this.cached.push(accessory);
   }
 
-  async start() {
+  async start(available) {
     const matter = this.api.matter;
-    if (!matter || (this.api.isMatterExternalsOnly && this.api.isMatterExternalsOnly())) {
-      this.log.warn('Enable bridged Matter accessories on the bridge running HttpWebHooksMatter.');
-      return;
-    }
-    if (this.lightIds === undefined && this.switchIds === undefined) {
-      this.log.error('Set lightIds or switchIds to an array of webhook IDs.');
-      return;
-    }
-    const available = accessoriesByBridge.get(this.api) || [];
     const selected = new Map();
-    for (const [kind, ids, type] of [
-      ['light', this.lightIds, 'lightbulb'],
-      ['switch', this.switchIds, 'switch']
-    ]) {
-      if (ids === undefined) continue;
-      if (!Array.isArray(ids) || ids.some(id => typeof id !== 'string' || !id)) {
-        this.log.error('Set %sIds to an array of webhook IDs.', kind);
-        return;
-      }
-      for (const id of new Set(ids)) {
-        const matches = available.filter(accessory => accessory.type === type && accessory.id === id);
-        if (matches.length !== 1) {
-          this.log.warn('Expected one %s with ID "%s" on this bridge, found %s.', kind, id, matches.length);
-          continue;
-        }
-        const uuid = matter.uuid.generate(uuidNamespace + ':' + kind + ':' + id);
-        selected.set(uuid, matches[0]);
+    const ids = new Set();
+    const duplicates = new Set();
+    for (const accessory of available) {
+      if (ids.has(accessory.id)) duplicates.add(accessory.id);
+      ids.add(accessory.id);
+    }
+    for (const id of duplicates) this.log.warn('Skipping ambiguous Matter webhook ID "%s".', id);
+    for (const accessory of available) {
+      if (accessory.matterEnabled === false || !accessory.id || duplicates.has(accessory.id)) continue;
+      const source = accessory.matterKind || accessory.type;
+      const definition = mappings.get(source);
+      if (!definition) continue;
+      const [kind, describe] = definition;
+      const write = (name, value, context = CONTEXT_FROM_MATTER) => new Promise((resolve, reject) => {
+        const characteristic = accessory.service.getCharacteristic(this.api.hap.Characteristic[name]);
+        characteristic.setValue(value, error => error ? reject(error) : resolve(), context);
+      });
+      const mapping = describe(accessory, write, matter, this.api.hap.Characteristic);
+      if (!mapping) continue;
+      for (const endpoint of [].concat(mapping)) {
+        const uuid = matter.uuid.generate(uuidNamespace + ':' + kind + ':' + (endpoint.identity || accessory.id));
+        selected.set(uuid, { accessory, mapping: endpoint });
       }
     }
 
     const removed = this.cached.filter(accessory => !selected.has(accessory.UUID));
-    if (removed.length) {
-      await matter.unregisterPlatformAccessories(pluginName, platformName, removed);
-    }
-    for (const [uuid, accessory] of selected) {
+    if (removed.length) await matter.unregisterPlatformAccessories(pluginName, platformName, removed);
+    for (const [uuid, { accessory, mapping }] of selected) {
       try {
-        await this.registerAccessory(matter, uuid, accessory);
+        await this.registerAccessory(matter, uuid, accessory, mapping);
       } catch (error) {
         this.log.error('Could not register Matter accessory "%s": %s', accessory.name, error.message);
       }
     }
   }
 
-  async registerAccessory(matter, uuid, accessory) {
-    const isLight = accessory.type === 'lightbulb';
-    const on = accessory.service.getCharacteristic(this.api.hap.Characteristic.On);
-    const command = power => new Promise((resolve, reject) => {
-      on.setValue(power, error => error ? reject(error) : resolve(), matterCommand);
-    });
-    const readPower = () => accessory.storage.getItemSync('http-webhook-' + accessory.id) === true;
+  async registerAccessory(matter, uuid, accessory, mapping) {
+    let activeCommands = 0;
+    let needsReport = false;
+    const handlers = {};
+    for (const [cluster, commands] of Object.entries(mapping.handlers || {})) {
+      handlers[cluster] = {};
+      for (const [name, handle] of Object.entries(commands)) {
+        handlers[cluster][name] = async (...args) => {
+          activeCommands++;
+          try {
+            return await handle(...args);
+          } finally {
+            if (--activeCommands === 0 && needsReport) {
+              needsReport = false;
+              setImmediate(() => accessory.reportMatter());
+            }
+          }
+        };
+      }
+    }
     const endpoint = {
       UUID: uuid,
-      displayName: accessory.name,
-      deviceType: isLight ? matter.deviceTypes.OnOffLight : matter.deviceTypes.OnOffOutlet,
+      displayName: mapping.name || accessory.name,
+      deviceType: matter.deviceTypes[mapping.type],
       manufacturer: 'HttpWebHooksPlatform',
-      model: isLight ? 'Webhook Light' : 'Webhook Switch',
+      model: mapping.model || 'Webhook ' + mapping.type,
       serialNumber: uuid.replace(/-/g, ''),
-      clusters: { onOff: { onOff: readPower() } },
-      handlers: { onOff: { on: () => command(true), off: () => command(false) } }
+      clusters: mapping.state(),
+      handlers
     };
     await matter.registerPlatformAccessories(pluginName, platformName, [endpoint]);
-
-    if (!await matter.getAccessoryState(uuid, 'onOff')) {
-      throw new Error('Homebridge did not create an on/off endpoint. Check the Matter server log.');
+    for (const cluster of Object.keys(endpoint.clusters)) {
+      if (!await matter.getAccessoryState(uuid, cluster)) {
+        throw new Error('Homebridge did not create the ' + cluster + ' cluster. Check the Matter server log.');
+      }
     }
 
-    // A restored endpoint may carry an older value. Serialize reports so a
-    // slower update cannot overwrite a newer device report.
+    // Read the authoritative cache when the queued update runs. This also
+    // reconciles an endpoint restored with an older value during registration.
     let pending = Promise.resolve();
-    accessory.reportMatterPower = (context) => {
-      if (context !== matterCommand) {
-        pending = pending.then(() => matter.updateAccessoryState(uuid, 'onOff', { onOff: readPower() }))
-          .catch(error => this.log.error('Could not update Matter accessory "%s": %s', accessory.name, error.message));
+    accessory.writeRevision = 0;
+    accessory.confirmedWrites = new Map();
+    accessory.reportMatter = () => {
+      if (activeCommands) {
+        needsReport = true;
+        return pending;
       }
+      pending = pending.then(async () => {
+        for (const [cluster, attributes] of Object.entries(mapping.state())) {
+          await matter.updateAccessoryState(uuid, cluster, attributes);
+        }
+      }).catch(error => this.log.error('Could not update Matter accessory "%s": %s', accessory.name, error.message));
       return pending;
     };
-    await accessory.reportMatterPower();
-    this.log.info('Exposed "%s" (%s) as a Matter on/off %s.', accessory.name, accessory.id, isLight ? 'light' : 'outlet');
+    await accessory.reportMatter();
+    if (mapping.subscribe) mapping.subscribe({ matter, uuid, report: accessory.reportMatter, log: this.log });
+    this.log.info('Exposed "%s" (%s) as Matter %s.', accessory.name, accessory.id, mapping.type);
   }
 }
 

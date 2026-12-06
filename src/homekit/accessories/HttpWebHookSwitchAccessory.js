@@ -1,6 +1,6 @@
 const Constants = require('../../Constants');
 const Util = require('../../Util');
-const powerWriteCallback = require('../../matter/powerWriteCallback');
+const { writeCallback, deviceReport } = require('../../matter/writeState');
 
 function HttpWebHookSwitchAccessory(ServiceParam, CharacteristicParam, platform, switchConfig) {
   Service = ServiceParam;
@@ -11,8 +11,6 @@ function HttpWebHookSwitchAccessory(ServiceParam, CharacteristicParam, platform,
   this.storage = platform.storage;
 
   this.type = "switch";
-  this.powerRevision = 0;
-  this.confirmedPowerRevision = 0;
   this.id = switchConfig["id"];
   this.name = switchConfig["name"];
   this.rejectUnauthorized = switchConfig["rejectUnauthorized"] === undefined ? true: switchConfig["rejectUnauthorized"] === true;
@@ -51,10 +49,7 @@ HttpWebHookSwitchAccessory.prototype.changeFromServer = function(urlParams) {
     var state = urlParams.state;
     var stateBool = state === "true";
     this.storage.setItemSync("http-webhook-" + this.id, stateBool);
-    if (this.reportMatterPower) {
-      this.confirmedPowerRevision = ++this.powerRevision;
-      this.reportMatterPower();
-    }
+    deviceReport(this, 'power');
     if (cachedState !== stateBool) {
       this.log(this.name + ": Change HomeKit state for switch to '%s'.", stateBool);
       this.service.getCharacteristic(Characteristic.On).updateValue(stateBool, undefined, Constants.CONTEXT_FROM_WEBHOOK);
@@ -77,7 +72,8 @@ HttpWebHookSwitchAccessory.prototype.getState = function(callback) {
 HttpWebHookSwitchAccessory.prototype.setState = function(powerOn, callback, context) {
   this.log(this.name + ": Switch state for '%s'...", this.id);
   const saveState = () => this.storage.setItemSync("http-webhook-" + this.id, powerOn);
-  const complete = powerWriteCallback(this, powerOn, saveState, callback, context);
+  const complete = writeCallback(this, ['power'], saveState, callback,
+    () => this.storage.getItemSync('http-webhook-' + this.id) === powerOn);
   var urlToCall = this.onURL;
   var urlMethod = this.onMethod;
   var urlBody = this.onBody;

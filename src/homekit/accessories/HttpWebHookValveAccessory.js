@@ -1,5 +1,6 @@
 const Constants = require('../../Constants');
 const Util = require('../../Util');
+const { deviceReport, writeCallback } = require('../../matter/writeState');
 
 function HttpWebHookValveAccessory(ServiceParam, CharacteristicParam, platform, valveConfig) {
     Service = ServiceParam;
@@ -76,6 +77,7 @@ HttpWebHookValveAccessory.prototype.changeFromServer = function(urlParams) {
             var state = urlParams.state;
             var stateNumber = state === "true" ? 1 : 0;
             this.storage.setItemSync("http-webhook-" + this.id, stateNumber);
+            deviceReport(this, 'active');
             this.log.info("Change HomeKit value for " + this.type + " state to '%s'.", stateNumber);
 
             if (cachedState !== stateNumber) {
@@ -88,6 +90,7 @@ HttpWebHookValveAccessory.prototype.changeFromServer = function(urlParams) {
             var statusFault = urlParams.statusFault;
             var statusFaultNumber = statusFault === "true" ? 1 : 0;
             this.storage.setItemSync("http-webhook-" + this.id + "-statusFault", statusFaultNumber);
+            deviceReport(this, 'fault');
             this.log.info("Change HomeKit value for " + this.type + " statusFault to '%s'.", statusFaultNumber);
 
             if (cachedStatusFault !== statusFaultNumber) {
@@ -123,10 +126,11 @@ HttpWebHookValveAccessory.prototype.getStatusFault = function(callback) {
 
 HttpWebHookValveAccessory.prototype.setState = function(active, callback, context) {
     this.log.info("Set valve state for", this.id, "to", active);
-    this.storage.setItemSync("http-webhook-" + this.id, active);
-
-    this.service.getCharacteristic(Characteristic.Active).updateValue(active, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-    this.service.getCharacteristic(Characteristic.InUse).updateValue(active, undefined, Constants.CONTEXT_FROM_WEBHOOK);
+    const complete = writeCallback(this, ['active'], () => {
+        this.storage.setItemSync("http-webhook-" + this.id, active);
+        this.service.getCharacteristic(Characteristic.Active).updateValue(active, undefined, Constants.CONTEXT_FROM_WEBHOOK);
+        this.service.getCharacteristic(Characteristic.InUse).updateValue(active, undefined, Constants.CONTEXT_FROM_WEBHOOK);
+    }, callback, () => Number(this.storage.getItemSync("http-webhook-" + this.id)) === active);
 
     var urlToCall = this.onURL;
     var urlMethod = this.onMethod;
@@ -141,7 +145,7 @@ HttpWebHookValveAccessory.prototype.setState = function(active, callback, contex
         urlHeaders = this.offHeaders;
     }
 
-    Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context);
+    Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
 };
 
 HttpWebHookValveAccessory.prototype.getServices = function() {

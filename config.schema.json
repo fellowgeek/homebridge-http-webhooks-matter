@@ -2,7 +2,7 @@
   "pluginAlias": "HttpWebHooks",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "Configure HomeKit accessories and their HTTP webhooks here. To expose lights and switches over Matter, add an `HttpWebHooksMatter` companion in the Homebridge JSON config editor. See the plugin README for an example.",
+  "headerDisplay": "Configure HomeKit accessories and their HTTP webhooks here. Supported accessories appear automatically on a Matter-enabled bridge.",
   "footerDisplay": "[Plugin README](https://github.com/fellowgeek/homebridge-http-webhooks-matter#readme) · Based on [homebridge-http-webhooks by benzman81 and contributors](https://github.com/benzman81/homebridge-http-webhooks).",
   "schema": {
     "type": "object",
@@ -74,6 +74,11 @@
           "title": "Sensors",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -124,6 +129,11 @@
           "title": "Switches",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -201,6 +211,11 @@
           "title": "Sensors",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -254,6 +269,11 @@
           "title": "Doorbells",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -266,14 +286,21 @@
               "placeholder": "Doorbell 1",
               "required": false
             },
+            "single_press": {
+              "title": "Enable Single Press",
+              "type": "boolean",
+              "default": true
+            },
             "double_press": {
               "title": "Enable Double Press",
               "type": "boolean",
+              "default": true,
               "required": false
             },
             "long_press": {
               "title": "Enable Long Press",
               "type": "boolean",
+              "default": true,
               "required": false
             }
           }
@@ -287,6 +314,11 @@
           "title": "Lights",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -399,6 +431,11 @@
           "title": "CO2 Sensors",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -427,6 +464,17 @@
           "title": "Thermostats",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
+            "thermostatMode": {
+              "title": "Supported thermostat modes",
+              "type": "string",
+              "enum": ["heatCool", "heat", "cool"],
+              "default": "heatCool"
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -522,6 +570,11 @@
           "title": "Outlets",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -652,6 +705,11 @@
           "title": "Garage Door Openers",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -729,6 +787,11 @@
           "title": "Stateless Switches",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -754,14 +817,21 @@
                     "placeholder": "Button1",
                     "required": false
                   },
+                  "single_press": {
+                    "title": "Enable Single Press",
+                    "type": "boolean",
+                    "default": true
+                  },
                   "double_press": {
                     "title": "Enable Double Press",
                     "type": "boolean",
+                    "default": true,
                     "required": false
                   },
                   "long_press": {
                     "title": "Enable Long Press",
                     "type": "boolean",
+                    "default": true,
                     "required": false
                   }
                 }
@@ -778,6 +848,18 @@
           "title": "Window Coverings",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
+            "positionConvention": {
+              "title": "Covering position scale",
+              "type": "string",
+              "enum": ["legacy", "homekit"],
+              "description": "Legacy uses 0 for open. HomeKit uses 100 for open.",
+              "default": "legacy"
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -957,6 +1039,11 @@
           "title": "Lock Mechanisms",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -1034,6 +1121,11 @@
           "title": "Fanv2s",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -1281,6 +1373,11 @@
           "title": "Valves",
           "type": "object",
           "properties": {
+            "matter": {
+              "title": "Include on a Matter-enabled bridge",
+              "type": "boolean",
+              "default": true
+            },
             "id": {
               "title": "ID",
               "type": "string",
@@ -1400,6 +1497,7 @@
               "items": [
                 "sensors[].id",
                 "sensors[].name",
+                "sensors[].matter",
                 "sensors[].type",
                 "sensors[].autoRelease",
                 "sensors[].autoReleaseTime"
@@ -1420,6 +1518,7 @@
               "items": [
                 "switches[].id",
                 "switches[].name",
+                "switches[].matter",
                 "switches[].rejectUnauthorized",
                 "switches[].on_url",
                 "switches[].on_method",
@@ -1446,6 +1545,7 @@
               "items": [
                 "pushbuttons[].id",
                 "pushbuttons[].name",
+                "pushbuttons[].matter",
                 "pushbuttons[].rejectUnauthorized",
                 "pushbuttons[].push_url",
                 "pushbuttons[].push_method",
@@ -1468,6 +1568,8 @@
               "items": [
                 "doorbells[].id",
                 "doorbells[].name",
+                "doorbells[].matter",
+                "doorbells[].single_press",
                 "doorbells[].double_press",
                 "doorbells[].long_press"
               ]
@@ -1487,6 +1589,7 @@
               "items": [
                 "lights[].id",
                 "lights[].name",
+                "lights[].matter",
                 "lights[].rejectUnauthorized",
                 "lights[].on_url",
                 "lights[].on_method",
@@ -1518,6 +1621,7 @@
               "items": [
                 "co2sensors[].id",
                 "co2sensors[].name",
+                "co2sensors[].matter",
                 "co2sensors[].co2_peak_level"
               ]
             }
@@ -1536,6 +1640,8 @@
               "items": [
                 "thermostats[].id",
                 "thermostats[].name",
+                "thermostats[].matter",
+                "thermostats[].thermostatMode",
                 "thermostats[].rejectUnauthorized",
                 "thermostats[].set_target_temperature_url",
                 "thermostats[].set_target_temperature_method",
@@ -1562,6 +1668,7 @@
               "items": [
                 "outlets[].id",
                 "outlets[].name",
+                "outlets[].matter",
                 "outlets[].rejectUnauthorized",
                 "outlets[].on_url",
                 "outlets[].on_method",
@@ -1610,6 +1717,7 @@
               "items": [
                 "garagedooropeners[].id",
                 "garagedooropeners[].name",
+                "garagedooropeners[].matter",
                 "garagedooropeners[].rejectUnauthorized",
                 "garagedooropeners[].open_url",
                 "garagedooropeners[].open_method",
@@ -1642,6 +1750,7 @@
                   "items": [
                     "statelessswitches[].id",
                     "statelessswitches[].name",
+                    "statelessswitches[].matter",
                     {
                       "type": "section",
                       "title": "Buttons",
@@ -1654,6 +1763,7 @@
                           "orderable": false,
                           "items": [
                             "statelessswitches[].buttons[].name",
+                            "statelessswitches[].buttons[].single_press",
                             "statelessswitches[].buttons[].double_press",
                             "statelessswitches[].buttons[].long_press"
                           ]
@@ -1679,6 +1789,8 @@
               "items": [
                 "windowcoverings[].id",
                 "windowcoverings[].name",
+                "windowcoverings[].matter",
+                "windowcoverings[].positionConvention",
                 "windowcoverings[].rejectUnauthorized",
                 "windowcoverings[].open_url",
                 "windowcoverings[].open_method",
@@ -1721,6 +1833,7 @@
               "items": [
                 "lockmechanisms[].id",
                 "lockmechanisms[].name",
+                "lockmechanisms[].matter",
                 "lockmechanisms[].rejectUnauthorized",
                 "lockmechanisms[].open_url",
                 "lockmechanisms[].open_method",
@@ -1747,6 +1860,7 @@
               "items": [
                 "fanv2s[].id",
                 "fanv2s[].name",
+                "fanv2s[].matter",
                 "fanv2s[].rejectUnauthorized",
                 "fanv2s[].on_url",
                 "fanv2s[].on_method",
@@ -1801,6 +1915,7 @@
               "items": [
                 "valves[].id",
                 "valves[].name",
+                "valves[].matter",
                 "valves[].type",
                 "valves[].rejectUnauthorized",
                 "valves[].on_url",

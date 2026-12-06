@@ -1,5 +1,6 @@
 const Constants = require('../../Constants');
 const Util = require('../../Util');
+const { writeCallback, deviceReport } = require('../../matter/writeState');
 
 function HttpWebHookOutletAccessory(ServiceParam, CharacteristicParam, platform, outletConfig) {
   Service = ServiceParam;
@@ -55,6 +56,7 @@ HttpWebHookOutletAccessory.prototype.changeFromServer = function(urlParams) {
       var state = urlParams.state;
       var stateBool = state === "true";
       this.storage.setItemSync("http-webhook-" + this.id, stateBool);
+      deviceReport(this, 'power');
       // this.log("[INFO Http WebHook Server] State change of
       // '%s'
       // to '%s'.",accessory.id,stateBool);
@@ -67,6 +69,7 @@ HttpWebHookOutletAccessory.prototype.changeFromServer = function(urlParams) {
       var stateOutletInUse = urlParams.stateOutletInUse;
       var stateOutletInUseBool = stateOutletInUse === "true";
       this.storage.setItemSync("http-webhook-" + this.id + "-inUse", stateOutletInUseBool);
+      deviceReport(this, 'power');
       // this.log("[INFO Http WebHook Server] State change of
       // '%s'
       // to '%s'.",accessory.id,stateBool);
@@ -101,7 +104,9 @@ HttpWebHookOutletAccessory.prototype.getStateInUse = function(callback) {
 
 HttpWebHookOutletAccessory.prototype.setState = function(powerOn, callback, context) {
   this.log(this.name + ": Switch outlet state for '%s'...", this.id);
-  this.storage.setItemSync("http-webhook-" + this.id, powerOn);
+  const saveState = () => this.storage.setItemSync("http-webhook-" + this.id, powerOn);
+  const complete = writeCallback(this, ['power'], saveState, callback,
+    () => this.storage.getItemSync('http-webhook-' + this.id) === powerOn);
   var urlToCall = this.onURL;
   var urlMethod = this.onMethod;
   var urlBody = this.onBody;
@@ -115,7 +120,7 @@ HttpWebHookOutletAccessory.prototype.setState = function(powerOn, callback, cont
     urlHeaders = this.offHeaders;
   }
 
-  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context);
+  Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
 };
 
 HttpWebHookOutletAccessory.prototype.getServices = function() {

@@ -1,12 +1,12 @@
 # homebridge-http-webhooks-matter
 
-Connect HTTP devices to HomeKit through Homebridge. Devices report state through webhooks, and HomeKit controls call the devices’ configured HTTP actions. The optional Matter platform also exposes selected lights as on/off lights and selected switches as on/off plug-in units.
+Connect HTTP devices to HomeKit through Homebridge. Devices report state through webhooks, and HomeKit controls call the devices’ configured HTTP actions. On Homebridge 2.5.1, a bridge with Matter enabled automatically shares supported accessories from the same webhook configuration.
 
 ## Origin and license
 
 The original `homebridge-http-webhooks` plugin was developed by benzman81 and contributors, who retain copyright in their work. This fork begins its own Git history from their version 0.2.0. [Original project](https://github.com/benzman81/homebridge-http-webhooks) · [Upstream source at the fork point](https://github.com/benzman81/homebridge-http-webhooks/tree/45b13fb1af213d960ee3d0f6259d2ff824a53787)
 
-**Modification notice (2026-12-06).** Erfan Reed and contributors added the Matter companion for lights and switches and renamed the package to `homebridge-http-webhooks-matter`. The entire plugin is distributed under the GNU General Public License version 3 (`GPL-3.0-only`), without warranty. [License](LICENSE) · [Change history](CHANGELOG.md)
+**Modification notice (2026-12-06).** Erfan Reed and contributors added automatic Matter support and renamed the package to `homebridge-http-webhooks-matter`. The entire plugin is distributed under the GNU General Public License version 3 (`GPL-3.0-only`), without warranty. [License](LICENSE) · [Change history](CHANGELOG.md)
 
 ## Installation
 
@@ -16,40 +16,68 @@ The original `homebridge-http-webhooks` plugin was developed by benzman81 and co
 4. Use the `HttpWebHooks` platform in your Homebridge configuration. When migrating, keep your bridge identity, accessory IDs and names, and cache directory. If your config explicitly names the old package in a plugin list or a qualified identifier such as `homebridge-http-webhooks.HttpWebHooks`, change the package prefix to `homebridge-http-webhooks-matter`. [Example configuration](#configuration)
 5. Start Homebridge and check your controls and automations. To roll back, stop Homebridge, remove the fork, reinstall your previous version or local archive, and restore the backups.
 
-## Expose lights and switches to Google Home over Matter
+If you already have an `HttpWebHooksMatter` entry from an earlier build, leave it in place for the first restart. Homebridge uses it to restore paired endpoints under the primary platform. After that restart you can remove the old entry. Its ID lists are no longer used.
 
-On Homebridge 2.5.1, enable Matter on the bridge hosting the existing
-`HttpWebHooks` platform. Add one companion entry to the same Homebridge
-process in the `platforms` array of the Homebridge JSON config editor.
-For example, to share an Office light and an Office TV power switch, use this entry.
+## Accessory behavior on a Matter bridge
+
+Homebridge's `bridge.matter.enabled` setting controls sharing on the main bridge. For a child bridge, enable Matter on that child. Configure accessories in the usual `HttpWebHooks` lists and restart Homebridge. This example automatically creates a temperature endpoint. Send `/?accessoryId=outside&value=-5.25` to update it.
 
 ```json
-{
-  "platform": "HttpWebHooksMatter",
-  "name": "Webhook Matter Lights",
-  "lightIds": ["switch-020"],
-  "switchIds": ["tv-02"]
-}
+{ "platform": "HttpWebHooks", "sensors": [{ "id": "outside", "name": "Outside", "type": "temperature" }] }
 ```
 
-Each ID must match one entry in its respective `HttpWebHooks.lights` or
-`HttpWebHooks.switches` list. Either list can be omitted. Switches appear as
-Matter on/off plug-in units and use their existing on and off actions. The separate
-`HttpWebHooks.outlets` list supplies HomeKit outlets. Keep both platform entries on the main bridge when the webhook plugin
-runs there. A companion running in a different child process cannot access
-the accessory objects. Restart Homebridge after saving and check the log for
-`Exposed "Office" (switch-020) as a Matter on/off light.`
+Use a unique webhook ID for each accessory. To keep a particular accessory in HomeKit only, set `"matter": false` on its existing configuration entry and restart. A bridge with Matter disabled continues to serve the original HomeKit accessories.
 
-The selected lights and switches support Matter on/off commands through their existing
-HTTP actions. HomeKit power changes and inbound state webhooks update Matter.
-HomeKit brightness remains available through the original accessory. To remove
-one Matter endpoint, remove its ID and restart. An empty list removes that category from Matter.
+| Existing configuration | Matter behavior |
+| --- | --- |
+| `lights` | On/off light, or a dimmable light when `brightness_url` is configured. |
+| `outlets` | On/off plug-in unit. The independent `stateOutletInUse` flag is available in HomeKit. |
+| `switches` | On/off plug-in unit using the configured power actions. |
+| `sensors` of type `temperature` or `humidity` | Celsius (−100 to 140) or relative humidity (0–100%). The sensor reports hundredths, including zero, and shows an unknown measurement until the first valid reading. Invalid reports preserve the last reading across restarts. |
+| `contact`, `motion`, `occupancy` | `state=true` means contact closed or presence detected. `state=false` opens the contact or clears presence. A configured `autoRelease` updates both protocols when its timer fires. |
+| `leak`, `light` | For leaks, `value=1` means wet and `value=0` dry. Send illuminance in lux. Matter encodes readings below 1 lux as 0 and higher readings logarithmically. |
+| `airquality`, `smoke` | HomeKit ratings 0–5 (unknown, excellent, good, fair, inferior, poor) map to Matter unknown, good, good, fair, moderate, poor. The smoke endpoint marks itself available after the first detector report. `state=true` signals a smoke alarm and `false` clears it. |
+| `co2sensors` | Air quality sensor with a CO₂ concentration in ppm. Overall air quality is unknown. HomeKit uses the configured CO₂ threshold. |
+| `statelessswitches` | Each uniquely named, enabled button becomes a Generic Switch. Send `buttonName=Left&event=0` (single), 1 (double) or 2 (long). Repeated presses produce separate events. |
+| `pushbuttons` | Momentary plug-in unit. Turning it on calls `push_url` once. It returns to off after one second. |
+| `fanv2s` | Fan power and percentage speed use the existing actions and `speed_factor`. Low, medium and high request 33%, 66% and 100%. A fan with power actions alone supports off and high. Automatic mode uses `enableTargetStateControls` and `target_state_url`. |
+| `windowcoverings` | Lift uses the existing open, close and intermediate actions. Matter 0 means fully open and 10000 fully closed. Device reports update the current position and direction. `auto_set_current_position` also sets the current position on a successful command. |
+| `thermostats` | Temperature, operating mode and the configured temperature target. `thermostatMode` accepts `heat`, `cool` or `heatCool` (default). A mixed-mode thermostat mirrors its single physical target in both occupied setpoints with a zero deadband. |
+| `valves` | Open and close use the power actions. `state` reports active/in-use and `statusFault` reports a general fault. Flow rate and timed shutoff require device capabilities beyond the existing webhook. |
+| `lockmechanisms` | Lock and unlock use the close and open actions. `lockcurrentstate` 0, 1, 2 and 3 mean unlocked, locked, jammed and unknown. Matter represents jammed as “not fully locked” and unknown as a null state. |
+| `garagedooropeners` | Closure with the garage-door tag. Open and close call their corresponding URLs. Reports distinguish open, closed, moving and stopped, and `obstructiondetected=true` sets the blocked-by-sensor error. The current position comes from the opener. There is no stop action in this webhook configuration. |
+| `doorbells` | Generic Switch events from the existing `event` webhook provide automation inputs. HomeKit receives its Doorbell and Stateless Programmable Switch events. |
+| `security` | HomeKit security panel with stay, away, night, disarm and triggered states. Homebridge 2.5.1 has no equivalent Matter panel type. |
 
-On an already-paired Google Home bridge, open the Google Home app, find the
-light in **Devices**, assign its room, and test on/off from its tile before
-trying “Hey Google, turn on the office light.” For a new pairing, add a
-Matter-enabled device in Google Home and scan the hosting bridge's Matter QR
-code. Google Home discovery and voice control require a household test.
+The covering's default `positionConvention` is `legacy`, matching the original 0 → `open_url` action. With `homekit`, 100 means open and 0 means closed in both HomeKit and the device's reports. Intermediate targets use the configured 20/40/60/80 action bands. A missing position action or stop request returns a command error.
+
+Homebridge 2.5.1 forwards fan mode and percentage writes. Swing, rotation direction and physical-control lock use the existing HomeKit controls. A thermostat uses the configured `minTemp`, `maxTemp` and `minStep`. Its reported running mode is available in the mixed-mode Matter cluster. [Homebridge cluster handlers](https://github.com/homebridge/homebridge/blob/v2.5.1/src/matter/clusterHandlerMap.ts)
+
+Dimmers use the existing brightness action and `brightness_factor`. For example, with a factor of 2, a 40% command sends 80 to the device. A webhook with `value=80` reports 40%. The existing brightness key stores the commanded percentage or the device's reported integer, as before. A second key records the percentage for restart. Older ambiguous values at or below 100 are read as percentages until the next report, matching the legacy HomeKit getter.
+
+The local migration test restores the pre-rename Office endpoint and adds a brightness action. The light keeps its Matter endpoint number, UUID, serial number and bridged unique ID when it gains level control. The switch also keeps its endpoint number, UUID and serial number after removing the old companion. The paired-upgrade pilot below covers room and automation retention.
+
+## Local verification
+
+With a Node version supported by Homebridge 2.5.1, run `npm install` and `npm test` in this checkout. Each suite packs the plugin, launches real Homebridge processes with disposable storage, sends loopback HTTP reports and inspects live HAP characteristics and Matter endpoints. The recorder can delay an action or return HTTP 503. The tests cover restart, endpoint removal, feedback during a pending write and operation with Matter disabled.
+
+For the garage, doorbell and panel checks, run `node --test test/closures.test.js`. The test queries the host's device types, invokes the garage's Closure commands and observes the doorbell's Switch events. The 2.5.1 device list includes Closure and Generic Switch. It has no dedicated Doorbell, Chime or security panel. Google lists native Doorbell and Chime separately. Its published list omits Closure and Generic Switch. [Homebridge 2.5.1 device types](https://github.com/homebridge/homebridge/blob/v2.5.1/src/matter/types.ts) · [Google Home device support](https://developers.home.google.com/matter/supported-devices)
+
+### Controller pilots
+
+**Status on 2026-12-06.** The package and protocol checks ran locally. Pairing, room retention, app presentation, notifications and voice control await a physical controller. Use a separate bridge identity, cache and webhook port. Pair the bridge in Google Home using its Matter QR code. Record the hub, firmware and app version with each observation. Repeat on each controller you intend to use.
+
+| Pilot | Procedure and expected observation |
+| --- | --- |
+| Paired upgrade | On the earlier build, assign a light and switch to rooms and use them in an automation. Upgrade with the same bridge identity, storage, IDs and existing companion entry. After restart, check there is one tile per accessory, operate the dimmer and run the original automation. Remove the old companion and repeat. |
+| Measurements | Send `value=0` and then a fractional reading to a temperature or humidity ID. Check both displayed readings. Send a closed/open contact or wet/dry leak transition and check the tile or automation follows it. For CO₂, send 450 and 1200 ppm and check whether the controller displays the numerical concentration. |
+| Presence, light and air quality | Set `autoRelease` on a motion or occupancy sensor, send `state=true` and check that the app clears detection after `autoReleaseTime` milliseconds. Send 0 and 500 lux to a light sensor. Send ratings 0, 1 and 5 to an air-quality sensor and record the app's labels. |
+| Outlets and push buttons | Turn a test outlet on and off, then send a device-originated `state=true` and check the app updates. Turn a push button on once, count the request to `push_url` and check that the tile returns to idle. |
+| Fan, covering and thermostat | Operate the fan speed and a configured intermediate blind position from their tiles. Check the corresponding device requests, then report a different speed and lift position. Change the thermostat target and operating mode. Verify displayed values after restart. |
+| Water valve and lock | Use a loopback actuator as the device. Return HTTP 503 for a valve-open command, restore HTTP 200 and retry. Check state after each attempt. Lock, send `lockcurrentstate=2`, then send 3 and record how the app renders an incomplete lock and an unknown state. Google documents restrictions on remote and voice unlock for locks without mandatory PINs. [Google Home door lock support](https://developers.home.google.com/matter/supported-devices#door-locks) |
+| Garage | Use a loopback opener. Check whether a garage tile appears and offers open/close. If available, operate both controls. Send `currentdoorstate=2` (opening), 0 (open), 3 (closing), then 4 (stopped) with `obstructiondetected=true`. Check the tile against the bridge state, then report 1 (closed) and clear the obstruction. Record unavailable controls. |
+| Doorbell and buttons | Create an automation using a press to turn on a test light. Send `event=0` twice to the doorbell ID, then `event=1`. For a named button include `buttonName`. Check the matching automation history and record native chime, visitor notification and event availability separately on each controller. |
+| Smoke | Use the detector fixture to report `state=true` and then `state=false`. Check the alarm tile and record alert, clear and phone notification behavior separately. The local test verifies the smoke condition and its clearance. |
 
 # Retrieve State
 To retrieve the current state, you need to call the url `http://yourHomebridgeServerIp:webhook_port/?accessoryId=theAccessoryIdToTrigger`

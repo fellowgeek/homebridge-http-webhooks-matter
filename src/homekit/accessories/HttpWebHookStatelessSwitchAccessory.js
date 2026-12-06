@@ -1,3 +1,4 @@
+const { enabledEvents, configureEvents } = require('../pressEvents');
 const Constants = require('../../Constants');
 
 function HttpWebHookStatelessSwitchAccessory(ServiceParam, CharacteristicParam, platform, statelessSwitchConfig) {
@@ -15,11 +16,8 @@ function HttpWebHookStatelessSwitchAccessory(ServiceParam, CharacteristicParam, 
 
   this.service = [];
   for (var index = 0; index < this.buttons.length; index++) {
-    var single_press = this.buttons[index]["single_press"] === undefined ? true : this.buttons[index]["single_press"];
-    var double_press = this.buttons[index]["double_press"] === undefined ? true : this.buttons[index]["double_press"];
-    var long_press = this.buttons[index]["long_press"] === undefined ? true : this.buttons[index]["long_press"];
     var button = new Service.StatelessProgrammableSwitch(this.buttons[index].name, '' + index);
-    button.getCharacteristic(Characteristic.ProgrammableSwitchEvent).setProps(GetStatelessSwitchProps(single_press, double_press, long_press));
+    configureEvents(button.getCharacteristic(Characteristic.ProgrammableSwitchEvent), enabledEvents(this.buttons[index]));
     button.getCharacteristic(Characteristic.ServiceLabelIndex).setValue(index + 1);
     this.service.push(button);
   }
@@ -32,67 +30,18 @@ function HttpWebHookStatelessSwitchAccessory(ServiceParam, CharacteristicParam, 
 };
 
 HttpWebHookStatelessSwitchAccessory.prototype.changeFromServer = function(urlParams) {
-  if (urlParams.event && urlParams.event) {
-    for (var index = 0; index < this.service.length; index++) {
-      var serviceName = this.service[index].getCharacteristic(Characteristic.Name).value;
-      if (serviceName === urlParams.buttonName) {
-        this.log(this.name + ": Pressing '%s' with event '%i'", urlParams.buttonName, urlParams.event)
-        this.service[index].getCharacteristic(Characteristic.ProgrammableSwitchEvent).updateValue(urlParams.event, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-      }
+  if (urlParams.event === undefined) return { success: true };
+  const event = Number(urlParams.event);
+  for (const [index, button] of this.buttons.entries()) {
+    if (button.name !== urlParams.buttonName) continue;
+    if (!/^[012]$/.test(urlParams.event) || !enabledEvents(button).includes(event)) {
+      return { success: false, error: 'Disabled or invalid button event.' };
     }
+    this.log(this.name + ": Pressing '%s' with event '%i'", button.name, event);
+    this.service[index].getCharacteristic(Characteristic.ProgrammableSwitchEvent).updateValue(event, undefined, Constants.CONTEXT_FROM_WEBHOOK);
   }
-  return {
-    "success" : true
-  };
-}
-
-function GetStatelessSwitchProps(single_press, double_press, long_press) {
-  var props;
-  if (single_press && !double_press && !long_press) {
-    props = {
-      minValue : Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS,
-      maxValue : Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS
-    };
-  }
-  if (single_press && double_press && !long_press) {
-    props = {
-      minValue : Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS,
-      maxValue : Characteristic.ProgrammableSwitchEvent.DOUBLE_PRESS
-    };
-  }
-  if (single_press && !double_press && long_press) {
-    props = {
-      minValue : Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS,
-      maxValue : Characteristic.ProgrammableSwitchEvent.LONG_PRESS,
-      validValues : [ Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS, Characteristic.ProgrammableSwitchEvent.LONG_PRESS ]
-    };
-  }
-  if (!single_press && double_press && !long_press) {
-    props = {
-      minValue : Characteristic.ProgrammableSwitchEvent.DOUBLE_PRESS,
-      maxValue : Characteristic.ProgrammableSwitchEvent.DOUBLE_PRESS
-    };
-  }
-  if (!single_press && double_press && long_press) {
-    props = {
-      minValue : Characteristic.ProgrammableSwitchEvent.DOUBLE_PRESS,
-      maxValue : Characteristic.ProgrammableSwitchEvent.LONG_PRESS
-    };
-  }
-  if (!single_press && !double_press && long_press) {
-    props = {
-      minValue : Characteristic.ProgrammableSwitchEvent.LONG_PRESS,
-      maxValue : Characteristic.ProgrammableSwitchEvent.LONG_PRESS
-    };
-  }
-  if (single_press && double_press && long_press) {
-    props = {
-      minValue : Characteristic.ProgrammableSwitchEvent.SINGLE_PRESS,
-      maxValue : Characteristic.ProgrammableSwitchEvent.LONG_PRESS
-    };
-  }
-  return props;
-}
+  return { success: true };
+};
 
 HttpWebHookStatelessSwitchAccessory.prototype.getServices = function() {
   return this.service;

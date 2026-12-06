@@ -5,6 +5,8 @@ module.exports = {
   DEFAULT_CACHE_DIR : "./.node-persist/storage",
   DEFAULT_LISTEN_HOST : "0.0.0.0",
   COVERS_REQUEST_TIMEOUT : 35000,
+  CONTEXT_FROM_MATTER : Symbol('Matter command'),
+  CONTEXT_LEVEL_ONLY : Symbol('Matter level without on/off'),
   CONTEXT_FROM_WEBHOOK : "fromHTTPWebhooks",
   CONTEXT_FROM_TIMEOUTCALL : "fromTimeoutCall",
   CERT_VERSION : 2,

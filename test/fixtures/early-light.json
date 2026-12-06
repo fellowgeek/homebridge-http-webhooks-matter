@@ -1,0 +1,41 @@
+[
+  {
+    "plugin": "homebridge-http-webhooks",
+    "platform": "HttpWebHooksMatter",
+    "uuid": "0a35d87d-18d8-4a6e-b76e-9dbe98eac947",
+    "displayName": "Office",
+    "deviceType": {
+      "name": "OnOffLight",
+      "clusterFeatures": {
+        "groups": [
+          "GroupNames"
+        ],
+        "onOff": [
+          "Lighting"
+        ],
+        "scenesManagement": [
+          "SceneNames"
+        ]
+      }
+    },
+    "serialNumber": "0a35d87d18d84a6eb76e9dbe98eac947",
+    "manufacturer": "HttpWebHooksPlatform",
+    "model": "Webhook Light",
+    "context": {},
+    "clusters": {
+      "onOff": {
+        "onOff": false
+      }
+    },
+    "handlerClusters": [
+      "onOff"
+    ],
+    "declared": {
+      "clusters": {
+        "onOff": {
+          "onOff": false
+        }
+      }
+    }
+  }
+]

@@ -1,6 +1,7 @@
-const { parse } = require('node-persist');
+const { reading } = require('../../matter/measurements');
 const Constants = require('../../Constants');
 const Util = require('../../Util');
+const { deviceReport, writeCallback } = require('../../matter/writeState');
 
 function HttpWebHookFanv2Accessory(ServiceParam, CharacteristicParam, platform, fanv2Config) {
     Service = ServiceParam;
@@ -89,56 +90,29 @@ function HttpWebHookFanv2Accessory(ServiceParam, CharacteristicParam, platform, 
 }
 
 HttpWebHookFanv2Accessory.prototype.changeFromServer = function (urlParams) {
-    var cachedState = this.storage.getItemSync("http-webhook-" + this.id);
-    if (cachedState === undefined) {
-        cachedState = false;
+    const fields = [];
+    if (urlParams.state !== undefined) {
+        const active = urlParams.state === 'true';
+        this.storage.setItemSync('http-webhook-' + this.id, active);
+        this.service.getCharacteristic(Characteristic.Active).updateValue(Number(active), undefined, Constants.CONTEXT_FROM_WEBHOOK);
+        fields.push('power');
     }
-    var state = urlParams.state || cachedState;
-    var stateBool = state === "true" || state === true;
-    if (urlParams.state != cachedState) {
-        this.log(this.name + ": Change state for fanv2 to '%s'.", stateBool);
-        this.service.getCharacteristic(Characteristic.Active).updateValue((urlParams.state == "true"), undefined, Constants.CONTEXT_FROM_WEBHOOK);
+    const reports = [
+        ['speed', 'speed', 'RotationSpeed', 100, true],
+        ['swingMode', 'swingmode', 'SwingMode', 1, this.enableSwingModeControls],
+        ['rotationDirection', 'rotationdirection', 'RotationDirection', 1, true],
+        ['targetState', 'targetstate', 'TargetFanState', 1, this.enableTargetStateControls],
+        ['lockstate', 'lockstate', 'LockPhysicalControls', 1, this.enableLockPhysicalControls]
+    ];
+    for (const [param, prefix, characteristic, max, enabled] of reports) {
+        if (!enabled || urlParams[param] === undefined) continue;
+        const value = reading(urlParams[param], 0, max);
+        if (value === null) continue;
+        this.storage.setItemSync('http-webhook-' + prefix + '-' + this.id, value);
+        this.service.getCharacteristic(Characteristic[characteristic]).updateValue(value, undefined, Constants.CONTEXT_FROM_WEBHOOK);
+        fields.push(prefix);
     }
-    if (urlParams.speed != null) {
-        var cachedSpeed = this.storage.getItemSync("http-webhook-speed-" + this.id);
-        var speed = parseInt(urlParams.speed);
-        if (cachedSpeed != speed) {
-            this.log(this.name + ": Change speed for fanv2 to '%d'.", speed);
-            this.service.getCharacteristic(Characteristic.RotationSpeed).updateValue(speed, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-        }
-    }
-    if (urlParams.swingMode != null && this.enableSwingModeControls) {
-        var cachedSwingMode = this.storage.getItemSync("http-webhook-swingmode-" + this.id);
-        var swingMode = parseInt(urlParams.swingMode);
-        if (cachedSwingMode != swingMode) {
-            this.log(this.name + ": Change swing mode for fanv2 to '%d'.", swingMode);
-            this.service.getCharacteristic(Characteristic.SwingMode).updateValue(swingMode, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-        }
-    }
-    if (urlParams.rotationDirection != null) {
-        var cachedRotationDirection = this.storage.getItemSync("http-webhook-rotationdirection-" + this.id);
-        var rotationDirection = parseInt(urlParams.rotationDirection);
-        if (cachedRotationDirection != rotationDirection) {
-            this.log(this.name + ": Change rotation direction for fanv2 to '%d'.", rotationDirection);
-            this.service.getCharacteristic(Characteristic.RotationDirection).updateValue(rotationDirection, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-        }
-    }
-    if (urlParams.lockstate != null && this.enableLockPhysicalControls) {
-        var cachedLockstate = this.storage.getItemSync("http-webhook-lockstate-" + this.id);
-        var lockstate = parseInt(urlParams.lockState);
-        if (cachedLockstate != lockstate) {
-            this.log(this.name + ": Change lock state for fanv2 to '%d'.", lockstate);
-            this.service.getCharacteristic(Characteristic.LockPhysicalControls).updateValue(lockstate, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-        }
-    }
-    if (urlParams.targetState != null && this.enableTargetStateControls) {
-        var cachedTargetstate = this.storage.getItemSync("http-webhook-targetstate-" + this.id);
-        var targetState = parseInt(urlParams.targetState);
-        if (cachedTargetstate != targetState) {
-            this.log(this.name + ": Change target state for fanv2 to '%d'.", targetState);
-            this.service.getCharacteristic(Characteristic.TargetFanState).updateValue(targetState, undefined, Constants.CONTEXT_FROM_WEBHOOK);
-        }
-    }
+    if (fields.length) deviceReport(this, ...fields);
     return {
         "success": true
     };
@@ -155,7 +129,9 @@ HttpWebHookFanv2Accessory.prototype.getState = function (callback) {
 
 HttpWebHookFanv2Accessory.prototype.setState = function (powerOn, callback, context) {
     this.log(this.name + ": Fanv2 state for '%s'...", this.id);
-    this.storage.setItemSync("http-webhook-" + this.id, powerOn);
+    const complete = writeCallback(this, ['power'], () => {
+        this.storage.setItemSync("http-webhook-" + this.id, powerOn);
+    }, callback);
     var urlToCall = this.onURL;
     var urlMethod = this.onMethod;
     var urlBody = this.onBody;
@@ -168,7 +144,7 @@ HttpWebHookFanv2Accessory.prototype.setState = function (powerOn, callback, cont
         urlForm = this.offForm;
         urlHeaders = this.offHeaders;
     }
-    Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context);
+    Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
 };
 
 HttpWebHookFanv2Accessory.prototype.getSpeed = function (callback) {
@@ -190,8 +166,10 @@ HttpWebHookFanv2Accessory.prototype.getSpeed = function (callback) {
 HttpWebHookFanv2Accessory.prototype.setSpeed = function (speed, callback, context) {
     this.log(this.name + ": Fanv2 rotation speed for '%s'...", this.id);
     var newState = speed > 0;
-    this.storage.setItemSync("http-webhook-" + this.id, newState);
-    this.storage.setItemSync("http-webhook-speed-" + this.id, speed);
+    const complete = writeCallback(this, ['power', 'speed'], () => {
+        this.storage.setItemSync("http-webhook-" + this.id, newState);
+        this.storage.setItemSync("http-webhook-speed-" + this.id, speed);
+    }, callback);
     var speedFactor = this.speedFactor;
     var speedToSet = Math.ceil(speed * speedFactor);
     var urlToCall = this.replaceVariables(this.speedURL, newState, speedToSet);
@@ -207,7 +185,7 @@ HttpWebHookFanv2Accessory.prototype.setSpeed = function (speed, callback, contex
         urlBody = this.replaceVariables(urlBody, newState, speedToSet);
     }
 
-    Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context);
+    Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
 };
 
 HttpWebHookFanv2Accessory.prototype.getLockState = function (callback) {
@@ -248,7 +226,9 @@ HttpWebHookFanv2Accessory.prototype.getTargetState = function (callback) {
 
 HttpWebHookFanv2Accessory.prototype.setTargetState = function (targetState, callback, context) {
     this.log(this.name + ": Fanv2 target state for '%s'...", this.id);
-    this.storage.setItemSync("http-webhook-targetstate-" + this.id, targetState);
+    const complete = writeCallback(this, ['targetstate'], () => {
+        this.storage.setItemSync("http-webhook-targetstate-" + this.id, targetState);
+    }, callback);
     var state = this.storage.getItemSync("http-webhook-" + this.id);
     if (state === undefined) {
         state = false;
@@ -259,7 +239,7 @@ HttpWebHookFanv2Accessory.prototype.setTargetState = function (targetState, call
     var urlForm = this.targetStateForm;
     var urlHeaders = this.targetStateHeaders;
 
-    Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, callback, context);
+    Util.callHttpApi(this.log, urlToCall, urlMethod, urlBody, urlForm, urlHeaders, this.rejectUnauthorized, complete, context);
 };
 
 HttpWebHookFanv2Accessory.prototype.getSwingMode = function (callback) {
